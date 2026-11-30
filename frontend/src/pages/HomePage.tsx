@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -32,6 +32,7 @@ import {
   SOCIAL,
   TypedWords,
 } from "../components/HeroChat";
+import { WorkspaceReplay } from "../components/WorkspaceReplay";
 
 const growthWords = [
   "Real growth.",
@@ -61,27 +62,6 @@ const steps = [
     text: "More reach, more customers, more sales.",
   },
 ];
-
-const shots = {
-  chat: {
-    label: "Conversation",
-    image: "/images/workspace-chat.png",
-    alt: "Project conversations and shared campaign outputs in Daemon",
-    caption: "Every chat moves the same campaign forward.",
-  },
-  map: {
-    label: "Campaign map",
-    image: "/images/workspace-map.png",
-    alt: "Campaign map connecting strategy, copy, visuals, reel and publishing",
-    caption: "Your whole campaign, on one map.",
-  },
-  preview: {
-    label: "Creative preview",
-    image: "/images/workspace-creative.png",
-    alt: "Three-scene product reel storyboard preview",
-    caption: "See exactly what your audience will see.",
-  },
-};
 
 const services = [
   {
@@ -207,7 +187,6 @@ function SectionHead({
 const delay = (i: number) => ({ "--i": i }) as CSSProperties;
 
 export function HomePage() {
-  const [shot, setShot] = useState<keyof typeof shots>("chat");
   useScrollReveal();
 
   return (
@@ -326,7 +305,7 @@ export function HomePage() {
         <section id="workspace" className="hm-section hm-band">
           <div className="dp-wrap">
             <SectionHead
-              eyebrow="INSIDE DAEMON"
+              eyebrow="INSIDE DAEMON · LIVE"
               title={
                 <>
                   See your campaign
@@ -334,41 +313,9 @@ export function HomePage() {
                   <span>before it goes live.</span>
                 </>
               }
+              text="One request in the chat. Watch the map and the preview update on their own."
             />
-            <div className="hm-tabs hm-reveal" aria-label="Workspace views">
-              {Object.entries(shots).map(([key, value]) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={shot === key}
-                  onClick={() => setShot(key as keyof typeof shots)}
-                >
-                  {value.label}
-                </button>
-              ))}
-            </div>
-            <figure className="hm-browser hm-reveal">
-              <div className="hm-browser-bar" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <span>daemon · Morrow Coffee</span>
-              </div>
-              <img
-                className="hm-shot"
-                src={shots[shot].image}
-                alt={shots[shot].alt}
-                width="1920"
-                height="960"
-                loading="lazy"
-              />
-              <figcaption>
-                <span>{shots[shot].caption}</span>
-                <Link className="hm-link" to="/app">
-                  Explore the workspace <Arrow />
-                </Link>
-              </figcaption>
-            </figure>
+            <WorkspaceReplay />
           </div>
         </section>
 

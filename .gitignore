@@ -10,3 +10,5 @@ playwright-report/
 tmp/
 .agent/
 Docs/
+
+demo-video/

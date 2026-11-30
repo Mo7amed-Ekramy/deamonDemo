@@ -342,8 +342,9 @@ function LiveCustomers({ run }: { run: boolean }) {
 
 function useChatScript(active: boolean) {
   const reduced = usePrefersReducedMotion();
-  const [stage, setStage] = useState(0);
-  const [typed, setTyped] = useState(0);
+  // Open on a finished conversation so the hero is never empty, then replay the cycle.
+  const [stage, setStage] = useState(FINAL_STAGE);
+  const [typed, setTyped] = useState(PROMPT.length);
 
   useEffect(() => {
     if (reduced) {
@@ -370,7 +371,9 @@ function useChatScript(active: boolean) {
       });
       at(t + 6500, run);
     };
-    run();
+    setStage(FINAL_STAGE);
+    setTyped(PROMPT.length);
+    at(5000, run);
     return () => timers.forEach(window.clearTimeout);
   }, [reduced, active]);
 

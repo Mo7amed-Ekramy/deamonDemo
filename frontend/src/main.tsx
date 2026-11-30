@@ -20,6 +20,7 @@ import "./styles/canvas.css";
 import "./styles/sidebar.css";
 import "./styles/hero.css";
 import "./styles/home.css";
+import "./styles/replay.css";
 import "./styles/auth.css";
 
 function ScrollAndTitle() {

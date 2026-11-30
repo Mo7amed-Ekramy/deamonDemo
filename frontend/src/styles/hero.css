@@ -537,6 +537,12 @@ html[data-theme="light"] #daemon-site .dp-social {
 @media (min-width: 1024px) {
   #daemon-site .dp-hero {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    /* Less air under the nav; text and chat start on the same line */
+    align-items: start;
+    padding-block: clamp(28px, 2.6vw, 48px) clamp(56px, 5vw, 88px);
+  }
+  #daemon-site .dp-hero-copy {
+    padding-top: 4px;
   }
   #daemon-site .dp-hero-chat {
     max-width: 660px;
