@@ -156,28 +156,14 @@ export function HomePage() {
               AI MARKETING AGENCY · BUILT FOR EGYPT
             </div>
             <h1 id="hero-heading">
-              <span className="sr-only">
-                One chat. Your AI agency. Real growth.
-              </span>
+              <span className="sr-only">Daemon Agent. Real growth.</span>
               <span aria-hidden="true">
                 Daemon Agent.
                 <br />
                 <TypedWords words={growthWords} />
               </span>
             </h1>
-            <p>
-              Send one message. Your AI marketing team turns it into a
-              campaign that brings more people to your door and more sales to
-              your business.
-            </p>
-            <div className="dp-action-row">
-              <ButtonLink to="/signup">
-                Start growing with Daemon <Arrow />
-              </ButtonLink>
-              <a className="dp-button dp-outline" href="#workspace">
-                See it in action <Play />
-              </a>
-            </div>
+           
             <div className="dp-hero-foot">
               <span>
                 <Building2 />
@@ -190,6 +176,14 @@ export function HomePage() {
             </div>
           </div>
           <HeroChat />
+          <div className="dp-action-row">
+              <ButtonLink to="/signup">
+                Start growing with Daemon <Arrow />
+              </ButtonLink>
+              <a className="dp-button dp-outline" href="#workspace">
+                See it in action <Play />
+              </a>
+            </div>
         </section>
         <div className="dp-principles dp-wrap">
           <span>FROM FIRST THOUGHT TO FINAL CREATIVE</span>

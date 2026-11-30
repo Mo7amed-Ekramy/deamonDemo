@@ -360,130 +360,57 @@ html[data-theme="light"] #daemon-site .dp-social {
   color: var(--dp-muted);
 }
 
-/* Customers arriving */
+/* New customers: just the number, climbing live */
 #daemon-site .dp-crowd {
   margin-top: 12px;
-  padding-top: 11px;
+  padding-top: 12px;
   border-top: 1px solid var(--dp-line);
 }
-#daemon-site .dp-crowd-head {
+#daemon-site .dp-customers {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
+  gap: 12px;
 }
-#daemon-site .dp-crowd-head span {
+#daemon-site .dp-customers-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11px;
   color: var(--dp-muted);
 }
-#daemon-site .dp-crowd-head strong {
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
+#daemon-site .dp-customers-label svg {
+  width: 13px;
+  height: 13px;
 }
-#daemon-site .dp-crowd-head b {
-  color: var(--dp-red);
-  font-weight: 600;
-}
-/* Audience → customer stream: grey passers-by light up as they reach the store */
-#daemon-site .dp-stream {
-  position: relative;
-  height: 64px;
-}
-#daemon-site .dp-stream-ground {
-  position: absolute;
-  left: 0;
-  right: 50px;
-  bottom: 5px;
-  height: 2px;
-  background: repeating-linear-gradient(90deg, var(--dp-line) 0 8px, transparent 8px 16px);
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 20%);
-  mask-image: linear-gradient(to right, transparent, #000 20%);
-  animation: dp-ground 0.8s linear infinite;
-}
-#daemon-site .dp-lane {
-  position: absolute;
-  inset: 0 52px 0 0;
-  --k: 1;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 14%);
-  mask-image: linear-gradient(to right, transparent, #000 14%);
-}
-#daemon-site .dp-lane-back {
-  --k: 0.7;
-  --y: 22px;
-  opacity: 0.6;
-}
-#daemon-site .dp-lane-front {
-  --y: 8px;
-}
-#daemon-site .dp-person {
-  position: absolute;
-  left: var(--x);
-  bottom: var(--y);
-  width: calc(11px * var(--k));
-  height: calc(24px * var(--k) * var(--h, 1));
-  color: var(--dp-muted);
-  animation:
-    dp-walk-across var(--t) linear var(--d) infinite,
-    dp-step 0.3s ease-in-out infinite alternate;
-}
-#daemon-site .dp-person:before,
-#daemon-site .dp-person:after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  background: currentColor;
-  transform: translateX(-50%);
-}
-#daemon-site .dp-person:before {
-  top: 0;
-  width: calc(8px * var(--k));
-  height: calc(8px * var(--k));
-  border-radius: 50%;
-}
-#daemon-site .dp-person:after {
-  bottom: 0;
-  width: 100%;
-  height: calc(100% - 9px * var(--k));
-  border-radius: 6px 6px 2px 2px;
-}
-#daemon-site .dp-store {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  color: var(--dp-red);
-  background: var(--dp-soft);
-  border: 1px solid color-mix(in srgb, var(--dp-red) 45%, var(--dp-line));
-  border-radius: 12px;
-  animation: dp-store-pulse 0.6s ease-out infinite;
-}
-#daemon-site .dp-store svg {
-  width: 20px;
-  height: 20px;
-}
-#daemon-site .dp-store em {
-  position: absolute;
-  top: -6px;
-  right: 2px;
-  font-size: 0;
-}
-#daemon-site .dp-store em:before {
-  content: "+1";
+#daemon-site .dp-customers-count {
   display: block;
-  font: normal 700 11px/1 "Segoe UI", Arial, sans-serif;
+  margin-top: 2px;
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  font-variant-numeric: tabular-nums;
+  transform-origin: left bottom;
+  animation: dp-bump 0.35s ease-out;
+}
+#daemon-site .dp-tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--dp-green);
-  opacity: 0;
-  animation: dp-plus 1.2s ease-out infinite;
+  background: color-mix(in srgb, var(--dp-green) 12%, transparent);
+  border-radius: 999px;
+  animation: dp-tick-pop 0.45s cubic-bezier(0.2, 0.8, 0.2, 1.4) both;
 }
-#daemon-site .dp-store em + em {
-  right: 22px;
-}
-#daemon-site .dp-store em + em:before {
-  animation-delay: 0.6s;
+#daemon-site .dp-tick svg {
+  width: 13px;
+  height: 13px;
 }
 
 /* Composer */
@@ -606,7 +533,8 @@ html[data-theme="light"] #daemon-site .dp-social {
 }
 
 /* ---------- Layout ---------- */
-@media (min-width: 851px) {
+/* Desktop: copy and chat side by side */
+@media (min-width: 1024px) {
   #daemon-site .dp-hero {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   }
@@ -614,6 +542,57 @@ html[data-theme="light"] #daemon-site .dp-social {
     max-width: 660px;
     justify-self: end;
   }
+}
+/* Tablet & phone: one column, chat as a centred card */
+@media (max-width: 1023px) {
+  #daemon-site .dp-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+    padding-block: 56px 64px;
+  }
+  #daemon-site .dp-hero-chat {
+    width: 100%;
+    max-width: 620px;
+    margin-inline: auto;
+  }
+  #daemon-site .dp-social {
+    opacity: 0.28;
+  }
+  html[data-theme="light"] #daemon-site .dp-social {
+    opacity: 0.22;
+  }
+  #daemon-site .dp-social-instagram,
+  #daemon-site .dp-social-facebook,
+  #daemon-site .dp-social-heart,
+  #daemon-site .dp-social-linkedin {
+    display: none;
+  }
+}
+/* Tablet only: centred copy reads better above a centred card */
+@media (min-width: 651px) and (max-width: 1023px) {
+  #daemon-site .dp-hero-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  #daemon-site .dp-hero h1 {
+    font-size: clamp(48px, 7.4vw, 68px);
+  }
+  #daemon-site .dp-hero-copy > p {
+    max-width: 52ch;
+    font-size: 15px;
+  }
+  #daemon-site .dp-hero .dp-action-row,
+  #daemon-site .dp-hero .dp-hero-foot {
+    justify-content: center;
+  }
+  #daemon-site .dp-hero-chat .dp-chat-body {
+    height: 550px;
+  }
+}
+/* Roomier chat whenever the card is wide enough */
+@media (min-width: 651px) {
   #daemon-site .dp-chat-head {
     padding: 16px 20px;
   }
@@ -635,29 +614,11 @@ html[data-theme="light"] #daemon-site .dp-social {
   #daemon-site .dp-result-top strong {
     font-size: 46px;
   }
-  #daemon-site .dp-crowd-head strong {
-    font-size: 21px;
+  #daemon-site .dp-customers-count {
+    font-size: 34px;
   }
-  #daemon-site .dp-crowd-head span {
+  #daemon-site .dp-customers-label {
     font-size: 12px;
-  }
-  #daemon-site .dp-stream {
-    height: 74px;
-  }
-  #daemon-site .dp-lane-front {
-    --k: 1.15;
-  }
-  #daemon-site .dp-lane-back {
-    --k: 0.8;
-    --y: 26px;
-  }
-  #daemon-site .dp-store {
-    width: 50px;
-    height: 50px;
-  }
-  #daemon-site .dp-store svg {
-    width: 23px;
-    height: 23px;
   }
   #daemon-site .dp-composer {
     height: 56px;
@@ -671,16 +632,68 @@ html[data-theme="light"] #daemon-site .dp-social {
   }
 }
 @media (max-width: 650px) {
+  #daemon-site .dp-hero {
+    gap: 40px;
+    padding-block: 40px 52px;
+  }
   #daemon-site .dp-hero-chat {
-    max-width: 460px;
-    margin: 0 auto;
+    max-width: 480px;
+  }
+  #daemon-site .dp-chat-head {
+    padding: 12px 14px;
+    min-height: 56px;
   }
   #daemon-site .dp-chat-body {
-    height: 410px;
-    padding-inline: 12px;
+    height: 450px;
+    padding: 16px 12px 8px;
+    gap: 10px;
+  }
+  #daemon-site .dp-msg-user p {
+    max-width: 85%;
+  }
+  #daemon-site .dp-result {
+    padding: 12px 12px 11px;
   }
   #daemon-site .dp-result-top strong {
     font-size: 32px;
+  }
+  #daemon-site .dp-composer {
+    margin: 2px 10px 10px;
+  }
+}
+@media (max-width: 480px) {
+  #daemon-site .dp-hero .dp-action-row {
+    flex-direction: column;
+  }
+  #daemon-site .dp-hero .dp-action-row .dp-button {
+    width: 100%;
+  }
+  #daemon-site .dp-hero .dp-hero-foot {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+@media (max-width: 380px) {
+  #daemon-site .dp-chat-body {
+    height: 470px;
+  }
+  #daemon-site .dp-live-chip {
+    padding: 4px 8px;
+    font-size: 9.5px;
+    gap: 5px;
+  }
+  #daemon-site .dp-chat-title span {
+    font-size: 9.5px;
+  }
+  #daemon-site .dp-msg-user p,
+  #daemon-site .dp-reply > p {
+    font-size: 12px;
+  }
+  #daemon-site .dp-result-top strong {
+    font-size: 28px;
+  }
+  #daemon-site .dp-customers-count {
+    font-size: 24px;
   }
 }
 
@@ -751,59 +764,14 @@ html[data-theme="light"] #daemon-site .dp-social {
     transform: translateY(-6px);
   }
 }
-@keyframes dp-walk-across {
-  0% {
-    left: -4%;
-    color: var(--dp-muted);
-    filter: none;
-  }
-  60% {
-    color: var(--dp-muted);
-    filter: none;
-  }
-  74% {
-    color: var(--dp-red);
-    filter: drop-shadow(0 0 4px var(--dp-red));
-  }
-  94% {
-    opacity: 1;
-  }
-  100% {
-    left: 100%;
-    color: var(--dp-red);
-    filter: drop-shadow(0 0 4px var(--dp-red));
-    opacity: 0;
+@keyframes dp-bump {
+  40% {
+    transform: scale(1.06);
   }
 }
-@keyframes dp-step {
-  to {
-    transform: translateY(-2px);
-  }
-}
-@keyframes dp-ground {
-  to {
-    background-position: 16px 0;
-  }
-}
-@keyframes dp-store-pulse {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--dp-red) 45%, transparent);
-  }
-  100% {
-    box-shadow: 0 0 0 8px transparent;
-  }
-}
-@keyframes dp-plus {
-  0% {
-    transform: translateY(4px) scale(0.8);
-    opacity: 0;
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(-20px) scale(1.1);
-    opacity: 0;
+@keyframes dp-tick-pop {
+  from {
+    transform: translateY(8px) scale(0.7);
   }
 }
 @keyframes dp-social-float {

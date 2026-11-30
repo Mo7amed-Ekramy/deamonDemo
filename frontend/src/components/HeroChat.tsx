@@ -3,7 +3,6 @@ import type { CSSProperties, ReactNode } from "react";
 import {
   SendHorizontal,
   ShoppingBag,
-  Store,
   TrendingUp,
   Users,
 } from "lucide-react";
@@ -202,7 +201,7 @@ export function HeroBackdrop() {
       {SOCIAL.map(({ name, bg, glyph, pos: [top, left, size, blur, rot] }, i) => (
         <span
           key={name}
-          className="dp-social"
+          className={`dp-social dp-social-${name}`}
           style={
             {
               top: `${top}%`,
@@ -288,40 +287,45 @@ const PROMPT = "I want more customers and more sales this month.";
 /* Stages: 0 typing · 1 sent, Daemon typing · 2 sales result · 3 customers arriving */
 const FINAL_STAGE = 3;
 
-/* Two walking lanes: a dimmer, slower crowd behind and a closer one in front.
-   Negative delays spread people evenly so the street is already busy. */
-const LANES = [
-  { name: "back", count: 14, duration: 9 },
-  { name: "front", count: 11, duration: 6.6 },
-] as const;
+/** Counts up to 1,240, then keeps ticking up live while the card is shown. */
+function LiveCustomers({ run }: { run: boolean }) {
+  const reduced = usePrefersReducedMotion();
+  const base = useCountUp(1240, run, 1800);
+  const [extra, setExtra] = useState(0);
+  const [tick, setTick] = useState<{ id: number; inc: number } | null>(null);
 
-function ConversionStream() {
+  useEffect(() => {
+    setExtra(0);
+    setTick(null);
+    if (!run || reduced) return;
+    let id = 0;
+    let timer = 0;
+    const step = () => {
+      const inc = 1 + Math.floor(Math.random() * 4);
+      id += 1;
+      setExtra((e) => e + inc);
+      setTick({ id, inc });
+      timer = window.setTimeout(step, 850 + Math.random() * 650);
+    };
+    timer = window.setTimeout(step, 2000);
+    return () => window.clearTimeout(timer);
+  }, [run, reduced]);
+
   return (
-    <div className="dp-stream">
-      <span className="dp-stream-ground" />
-      {LANES.map(({ name, count, duration }) => (
-        <div key={name} className={`dp-lane dp-lane-${name}`}>
-          {Array.from({ length: count }, (_, i) => (
-            <span
-              key={i}
-              className="dp-person"
-              style={
-                {
-                  "--t": `${duration}s`,
-                  "--d": `${(-i * duration) / count}s`,
-                  "--x": `${(i / count) * 84}%`,
-                  "--h": [1, 0.88, 1.08, 0.94, 1.12, 0.9][i % 6],
-                } as CSSProperties
-              }
-            />
-          ))}
-        </div>
-      ))}
-      <span className="dp-store">
-        <Store />
-        <em>+1</em>
-        <em>+1</em>
-      </span>
+    <div className="dp-customers">
+      <div>
+        <span className="dp-customers-label">
+          <Users /> New customers
+        </span>
+        <strong key={tick?.id ?? 0} className="dp-customers-count">
+          +{(base + extra).toLocaleString("en-US")}
+        </strong>
+      </div>
+      {tick && (
+        <span key={tick.id} className="dp-tick">
+          <TrendingUp /> +{tick.inc}
+        </span>
+      )}
     </div>
   );
 }
@@ -403,14 +407,13 @@ export function HeroChat() {
   const { stage, typed } = useChatScript(inView);
   const composing = stage === 0;
   const sales = useCountUp(164, stage >= 2, 1800);
-  const customers = useCountUp(1240, stage >= 3, 1800);
 
   return (
     <div
       ref={ref}
       className="dp-hero-chat"
       role="img"
-      aria-label="Animated example: a business owner sends Daemon one message asking for more customers and sales. Daemon replies with a sample result: weekend sales up 164% on a rising line chart, and a stream of people walking toward the store, turning into 1,240 new customers."
+      aria-label="Animated example: a business owner sends Daemon one message asking for more customers and sales. Daemon replies with a sample result: weekend sales up 164% on a rising line chart, and a new-customer count climbing past 1,240."
     >
       <div className="dp-chat-window" aria-hidden="true">
         <header className="dp-chat-head">
@@ -474,13 +477,7 @@ export function HeroChat() {
                   </div>
                   {stage >= 3 && (
                     <div className="dp-crowd dp-pop">
-                      <div className="dp-crowd-head">
-                        <span>
-                          Audience <b>→</b> customers
-                        </span>
-                        <strong>+{customers.toLocaleString("en-US")}</strong>
-                      </div>
-                      <ConversionStream />
+                      <LiveCustomers run={stage >= 3} />
                     </div>
                   )}
                 </div>
