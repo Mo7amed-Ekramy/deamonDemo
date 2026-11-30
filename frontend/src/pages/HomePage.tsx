@@ -1,19 +1,23 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   Building2,
   CalendarCheck,
   ChartNoAxesCombined,
+  Check,
   CheckCheck,
   CircleCheck,
   Compass,
+  Megaphone,
   MessagesSquare,
   Palette,
   Play,
+  Plus,
   ScanSearch,
+  SendHorizontal,
   Store,
-  Type,
-  Workflow,
+  TrendingUp,
 } from "lucide-react";
 import {
   Arrow,
@@ -25,108 +29,187 @@ import {
 import {
   HeroBackdrop,
   HeroChat,
+  SOCIAL,
   TypedWords,
 } from "../components/HeroChat";
 
-const shots = {
-  chat: {
-    label: "Conversation",
-    image: "/images/workspace-chat.png",
-    alt: "Project conversations and shared campaign outputs in Daemon",
-    caption:
-      "Separate conversations. One shared plan that keeps moving forward.",
-  },
-  map: {
-    label: "Campaign map",
-    image: "/images/workspace-map.png",
-    alt: "Campaign map connecting strategy, copy, visuals, reel and publishing",
-    caption: "See how strategy, creative work and the publishing plan connect.",
-  },
-  preview: {
-    label: "Creative preview",
-    image: "/images/workspace-creative.png",
-    alt: "Three-scene product reel storyboard preview",
-    caption: "Review the work your audience will see, before you approve it.",
-  },
-};
-const services = [
-  {
-    Icon: ScanSearch,
-    title: "Market & competitor research",
-    text: "Understand your market, local audience and competitors before choosing a direction.",
-  },
-  {
-    Icon: Compass,
-    title: "Campaign strategy",
-    text: "Review campaign angles, audience recommendations and a plan built around your goals.",
-  },
-  {
-    Icon: Type,
-    title: "Copy with your voice",
-    text: "Shape captions and ad copy around your brand, target language and tone.",
-  },
-  {
-    Icon: Palette,
-    title: "Visuals & storyboards",
-    text: "See feed and story concepts, plus video storyboards, before they reach your audience.",
-  },
-  {
-    Icon: CalendarCheck,
-    title: "Scheduling & publishing",
-    text: "Move an approved plan toward launch, with clear account connections and next steps.",
-  },
-  {
-    Icon: ChartNoAxesCombined,
-    title: "Results & campaign learning",
-    text: "Review what happened and carry useful lessons into the next campaign.",
-  },
-];
-const faqs = [
-  [
-    "Is Daemon for businesses or agencies?",
-    "Both. Businesses work on their own campaigns. Agencies manage their team and separate client workspaces.",
-  ],
-  [
-    "Can I continue a project in a new chat?",
-    "Yes. Each project can have multiple conversations that all work on the same current campaign plan and outputs.",
-  ],
-  [
-    "Does a campaign publish without my approval?",
-    "You review and approve the plan first. Execution also depends on connected accounts and any required actions being completed. Publishing is simulated in this local demo.",
-  ],
-  [
-    "Do I have to create content in English?",
-    "The interface is in English. Your campaign brief includes your target language, tone and market.",
-  ],
-];
-function SectionHeading({
-  eyebrow,
-  title,
-  text,
-}: {
-  eyebrow: string;
-  title: React.ReactNode;
-  text: string;
-}) {
-  return (
-    <div className="dp-section-heading">
-      <div>
-        <span className="dp-eyebrow">{eyebrow}</span>
-        <h2>{title}</h2>
-      </div>
-      <p>{text}</p>
-    </div>
-  );
-}
 const growthWords = [
   "Real growth.",
   "More sales.",
   "Bigger reach.",
   "Loyal fans.",
 ];
+
+const channels = SOCIAL.filter(
+  ({ name }) => name !== "heart" && name !== "like" && name !== "youtube" && name !== "x",
+);
+
+const steps = [
+  {
+    Icon: MessagesSquare,
+    title: "Tell Daemon your goal",
+    text: "One message about what you want to grow.",
+  },
+  {
+    Icon: CircleCheck,
+    title: "Approve the plan",
+    text: "Your AI team builds the campaign. You make the call.",
+  },
+  {
+    Icon: TrendingUp,
+    title: "Watch it grow",
+    text: "More reach, more customers, more sales.",
+  },
+];
+
+const shots = {
+  chat: {
+    label: "Conversation",
+    image: "/images/workspace-chat.png",
+    alt: "Project conversations and shared campaign outputs in Daemon",
+    caption: "Every chat moves the same campaign forward.",
+  },
+  map: {
+    label: "Campaign map",
+    image: "/images/workspace-map.png",
+    alt: "Campaign map connecting strategy, copy, visuals, reel and publishing",
+    caption: "Your whole campaign, on one map.",
+  },
+  preview: {
+    label: "Creative preview",
+    image: "/images/workspace-creative.png",
+    alt: "Three-scene product reel storyboard preview",
+    caption: "See exactly what your audience will see.",
+  },
+};
+
+const services = [
+  {
+    Icon: ScanSearch,
+    title: "Market research",
+    text: "Know your market and your competitors.",
+  },
+  {
+    Icon: Compass,
+    title: "Campaign strategy",
+    text: "A clear plan built around your goal.",
+  },
+  {
+    Icon: Megaphone,
+    title: "Copy that sells",
+    text: "Captions and ads in your brand’s voice.",
+  },
+  {
+    Icon: Palette,
+    title: "Visuals & video",
+    text: "Designs and storyboards ready to post.",
+  },
+  {
+    Icon: CalendarCheck,
+    title: "Publishing",
+    text: "The right channels, at the right time.",
+  },
+  {
+    Icon: ChartNoAxesCombined,
+    title: "Results that compound",
+    text: "Every campaign makes the next one smarter.",
+  },
+];
+
+const plans = [
+  {
+    role: "business",
+    name: "Business",
+    Icon: Store,
+    eyebrow: "FOR YOUR BRAND",
+    text: "Grow one brand with your own AI marketing team.",
+    features: [
+      "Your brand workspace",
+      "Connected campaign chats",
+      "Creative previews & revisions",
+      "Approve before anything goes live",
+    ],
+  },
+  {
+    role: "agency",
+    name: "Agency",
+    Icon: Building2,
+    eyebrow: "FOR YOUR CLIENTS",
+    text: "Run every client’s growth from one place.",
+    features: [
+      "A separate workspace per client",
+      "Team roles & collaboration",
+      "Plans, previews & approvals",
+      "A shared agency playbook",
+    ],
+  },
+] as const;
+
+const faqs = [
+  [
+    "Is Daemon for businesses or agencies?",
+    "Both. Businesses grow their own brand. Agencies manage their team and a separate workspace for each client.",
+  ],
+  [
+    "Does anything go live without my approval?",
+    "No. You review and approve every plan first. Publishing is simulated in this demo.",
+  ],
+  [
+    "Can I keep working in a new chat?",
+    "Yes. Every chat in a project works on the same campaign, so nothing gets lost.",
+  ],
+  [
+    "Which language is the content in?",
+    "The interface is in English. Your campaign content follows your target market, language and tone.",
+  ],
+];
+
+/** Adds `is-in` to `.hm-reveal` elements as they scroll into view. */
+function useScrollReveal() {
+  useEffect(() => {
+    const els = document.querySelectorAll<HTMLElement>(".hm-reveal");
+    if (typeof IntersectionObserver === "undefined") {
+      els.forEach((el) => el.classList.add("is-in"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-in");
+          io.unobserve(entry.target);
+        }),
+      { rootMargin: "0px 0px -8% 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+}
+
+function SectionHead({
+  eyebrow,
+  title,
+  text,
+}: {
+  eyebrow: string;
+  title: ReactNode;
+  text?: string;
+}) {
+  return (
+    <div className="hm-head hm-reveal">
+      <span className="hm-pill">{eyebrow}</span>
+      <h2>{title}</h2>
+      {text && <p>{text}</p>}
+    </div>
+  );
+}
+
+const delay = (i: number) => ({ "--i": i }) as CSSProperties;
+
 export function HomePage() {
-  const [audience, setAudience] = useState("business");
   const [shot, setShot] = useState<keyof typeof shots>("chat");
+  useScrollReveal();
+
   return (
     <PublicShell>
       <header className="dp-nav dp-wrap">
@@ -163,7 +246,19 @@ export function HomePage() {
                 <TypedWords words={growthWords} />
               </span>
             </h1>
-           
+            <p>
+              Send one message. Your AI marketing team turns it into a
+              campaign that brings more people to your door and more sales to
+              your business.
+            </p>
+            <div className="dp-action-row">
+              <ButtonLink to="/signup">
+                Start growing with Daemon <Arrow />
+              </ButtonLink>
+              <a className="dp-button dp-outline" href="#workspace">
+                See it in action <Play />
+              </a>
+            </div>
             <div className="dp-hero-foot">
               <span>
                 <Building2 />
@@ -176,129 +271,91 @@ export function HomePage() {
             </div>
           </div>
           <HeroChat />
-          <div className="dp-action-row">
-              <ButtonLink to="/signup">
-                Start growing with Daemon <Arrow />
-              </ButtonLink>
-              <a className="dp-button dp-outline" href="#workspace">
-                See it in action <Play />
-              </a>
-            </div>
         </section>
-        <div className="dp-principles dp-wrap">
-          <span>FROM FIRST THOUGHT TO FINAL CREATIVE</span>
-          <div>
-            {["Research", "Strategy", "Create", "Approve", "Launch"].map(
-              (label, i) => (
-                <span className="principle" key={label}>
-                  {i > 0 && (
-                    <span className="dp-divider" aria-hidden="true">
-                      /
-                    </span>
-                  )}
+
+        {/* Channels */}
+        <section className="hm-channels" aria-label="Channels Daemon markets on">
+          <p className="dp-wrap">Reach customers wherever they scroll</p>
+          <div className="hm-marquee">
+            <ul className="hm-track">
+              {[...channels, ...channels].map(({ name, label, bg, glyph }, i) => (
+                <li
+                  key={`${name}-${i}`}
+                  className="hm-chip"
+                  aria-hidden={i >= channels.length || undefined}
+                >
+                  <span className="hm-chip-icon" style={{ background: bg }}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      {glyph}
+                    </svg>
+                  </span>
                   {label}
-                </span>
-              ),
-            )}
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
-        <section id="product" className="dp-section dp-wrap">
-          <SectionHeading
-            eyebrow="WHAT WE BRING TO THE TABLE"
+        </section>
+
+        {/* How it works */}
+        <section id="product" className="hm-section dp-wrap">
+          <SectionHead
+            eyebrow="HOW IT WORKS"
             title={
               <>
-                Your marketing,
+                Three steps.
                 <br />
-                working together.
+                <span>Real results.</span>
               </>
             }
-            text="One place for the conversations, decisions and creative work behind your next campaign."
           />
-          <div className="dp-audience-switch" aria-label="Product audience">
-            <button
-              aria-pressed={audience === "business"}
-              onClick={() => setAudience("business")}
-            >
-              For your business
-            </button>
-            <button
-              aria-pressed={audience === "agency"}
-              onClick={() => setAudience("agency")}
-            >
-              For your agency
-            </button>
-          </div>
-          <div className="dp-benefits">
-            <article>
-              <span className="dp-feature-icon">
-                <MessagesSquare />
-              </span>
-              <span className="dp-step">01 / TALK IT THROUGH</span>
-              <h3>
-                {audience === "agency"
-                  ? "Every client. Their own space."
-                  : "Your brand. Your starting point."}
-              </h3>
-              <p>
-                {audience === "agency"
-                  ? "Give each client a separate workspace with their brand, connected conversations and campaign outputs."
-                  : "Share your goals, audience and brand direction. Keep every conversation connected to your project."}
-              </p>
-            </article>
-            <article>
-              <span className="dp-feature-icon">
-                <Workflow />
-              </span>
-              <span className="dp-step">02 / SEE THE WHOLE PICTURE</span>
-              <h3>From an idea to a visible plan.</h3>
-              <p>
-                Explore a campaign map. Review the strategy, copy, creative work
-                and schedule in one connected workspace.
-              </p>
-            </article>
-            <article>
-              <span className="dp-feature-icon">
-                <CircleCheck />
-              </span>
-              <span className="dp-step">03 / MAKE THE CALL</span>
-              <h3>You lead. Daemon gets to work.</h3>
-              <p>
-                Ask for changes, review the updated plan, then approve the
-                campaign before execution and publishing begin.
-              </p>
-            </article>
-          </div>
+          <ol className="hm-steps">
+            {steps.map(({ Icon, title, text }, i) => (
+              <li key={title} className="hm-step hm-reveal" style={delay(i)}>
+                <span className="hm-step-num">0{i + 1}</span>
+                <span className="hm-icon">
+                  <Icon aria-hidden="true" />
+                </span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
         </section>
-        <section id="workspace" className="dp-workspace-section">
+
+        {/* Workspace */}
+        <section id="workspace" className="hm-section hm-band">
           <div className="dp-wrap">
-            <SectionHeading
-              eyebrow="A LITTLE LOOK INSIDE"
+            <SectionHead
+              eyebrow="INSIDE DAEMON"
               title={
                 <>
-                  Less imagining.
+                  See your campaign
                   <br />
-                  More “there it is.”
+                  <span>before it goes live.</span>
                 </>
               }
-              text="Your conversations, your campaign map and the work your audience will actually see."
             />
-            <div className="dp-shot-top">
-              <div className="dp-shot-tabs" aria-label="Workspace views">
-                {Object.entries(shots).map(([key, value]) => (
-                  <button
-                    key={key}
-                    aria-pressed={shot === key}
-                    onClick={() => setShot(key as keyof typeof shots)}
-                  >
-                    {value.label}
-                  </button>
-                ))}
-              </div>
-              <span>Sample project · Morrow Coffee</span>
+            <div className="hm-tabs hm-reveal" aria-label="Workspace views">
+              {Object.entries(shots).map(([key, value]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={shot === key}
+                  onClick={() => setShot(key as keyof typeof shots)}
+                >
+                  {value.label}
+                </button>
+              ))}
             </div>
-            <figure className="dp-shot-frame">
+            <figure className="hm-browser hm-reveal">
+              <div className="hm-browser-bar" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <span>daemon · Morrow Coffee</span>
+              </div>
               <img
-                className="dp-screenshot"
+                className="hm-shot"
                 src={shots[shot].image}
                 alt={shots[shot].alt}
                 width="1920"
@@ -307,140 +364,163 @@ export function HomePage() {
               />
               <figcaption>
                 <span>{shots[shot].caption}</span>
-                <Link className="dp-text-button" to="/app">
+                <Link className="hm-link" to="/app">
                   Explore the workspace <Arrow />
                 </Link>
               </figcaption>
             </figure>
           </div>
         </section>
-        <section id="services" className="dp-section dp-wrap">
-          <SectionHeading
-            eyebrow="YOUR CAMPAIGN, COVERED"
+
+        {/* Services */}
+        <section id="services" className="hm-section dp-wrap">
+          <SectionHead
+            eyebrow="WHAT YOU GET"
             title={
               <>
-                Good marketing has
-                <br />a lot of moving parts.
+                Everything you need.
+                <br />
+                <span>One AI team.</span>
               </>
             }
-            text="Give them a place to work together, from understanding your market to learning from your results."
           />
-          <div className="dp-services-grid">
-            {services.map(({ Icon, title, text }) => (
-              <article key={title}>
-                <Icon aria-hidden="true" />
+          <div className="hm-services">
+            {services.map(({ Icon, title, text }, i) => (
+              <article key={title} className="hm-service hm-reveal" style={delay(i % 3)}>
+                <span className="hm-icon">
+                  <Icon aria-hidden="true" />
+                </span>
                 <h3>{title}</h3>
                 <p>{text}</p>
               </article>
             ))}
           </div>
         </section>
-        <section id="pricing" className="dp-section dp-pricing-section">
+
+        {/* Pricing */}
+        <section id="pricing" className="hm-section hm-band">
           <div className="dp-wrap">
-            <div className="dp-section-heading dp-centered">
-              <span className="dp-eyebrow">FIND YOUR FIT</span>
-              <h2>A plan for the way you work.</h2>
-              <p>
-                We’re shaping our subscriptions for businesses and agency teams.
-                <br />
-                Pricing and usage limits are still being finalized.
-              </p>
-            </div>
-            <div className="dp-plans">
-              {(["business", "agency"] as const).map((role) => (
+            <SectionHead
+              eyebrow="PLANS"
+              title={
+                <>
+                  Simple plans.
+                  <br />
+                  <span>Built to grow with you.</span>
+                </>
+              }
+              text="Pricing is being finalized. Here’s what each plan includes."
+            />
+            <div className="hm-plans">
+              {plans.map(({ role, name, Icon, eyebrow, text, features }, i) => (
                 <article
                   key={role}
-                  className={`dp-plan ${role === "agency" ? "dp-plan-agency" : ""}`}
+                  className={`hm-plan hm-reveal ${role === "agency" ? "is-featured" : ""}`}
+                  style={delay(i)}
                 >
                   {role === "agency" && (
-                    <span className="dp-plan-tag">BUILT FOR CLIENT WORK</span>
+                    <span className="hm-plan-tag">BUILT FOR CLIENT WORK</span>
                   )}
-                  <span className="dp-plan-icon">
-                    {role === "agency" ? <Building2 /> : <Store />}
-                  </span>
-                  <span className="dp-eyebrow">
-                    {role === "agency" ? "FOR YOUR CLIENTS" : "FOR YOUR BRAND"}
-                  </span>
-                  <h3>{role === "agency" ? "Agency" : "Business"}</h3>
-                  <p>
-                    {role === "agency"
-                      ? "A home for your team and the different brands you bring to life."
-                      : "A workspace for your business, your ideas and your next campaign."}
-                  </p>
-                  <div className="dp-price">
+                  <div className="hm-plan-top">
+                    <span className="hm-icon">
+                      <Icon aria-hidden="true" />
+                    </span>
+                    <div>
+                      <span className="hm-plan-eyebrow">{eyebrow}</span>
+                      <h3>{name}</h3>
+                    </div>
+                  </div>
+                  <p>{text}</p>
+                  <div className="dp-price hm-price">
                     Pricing to be announced
                     <span>Subscription details coming soon</span>
                   </div>
                   <ul>
-                    {(role === "agency"
-                      ? [
-                          "Separate workspaces for each client",
-                          "Team collaboration and roles",
-                          "Campaign planning, previews and approvals",
-                          "A shared agency playbook",
-                        ]
-                      : [
-                          "Your brand and campaign workspace",
-                          "Connected chats and shared campaign plans",
-                          "Creative previews and revisions",
-                          "Review and approval before execution",
-                        ]
-                    ).map((text) => (
-                      <li key={text}>{text}</li>
+                    {features.map((feature) => (
+                      <li key={feature}>
+                        <Check aria-hidden="true" />
+                        {feature}
+                      </li>
                     ))}
                   </ul>
                   <ButtonLink
                     to={`/signup?plan=${role}`}
                     outline={role === "business"}
                   >
-                    Explore {role === "agency" ? "Agency" : "Business"}{" "}
-                    <Arrow />
+                    Explore {name} <Arrow />
                   </ButtonLink>
                 </article>
               ))}
             </div>
-            <p className="dp-pricing-note">
-              Proposed plan structure · final inclusions, credits and billing
-              terms are to be confirmed.
+            <p className="hm-note">
+              Proposed plans · final inclusions and billing to be confirmed.
             </p>
           </div>
         </section>
-        <section className="dp-section dp-wrap dp-faq">
-          <div>
-            <span className="dp-eyebrow">A FEW THINGS YOU MIGHT ASK</span>
-            <h2>Before we say hello.</h2>
+
+        {/* FAQ */}
+        <section className="hm-section dp-wrap hm-faq">
+          <div className="hm-faq-head hm-reveal">
+            <span className="hm-pill">FAQ</span>
+            <h2>
+              Questions?
+              <br />
+              <span>We’ve got answers.</span>
+            </h2>
           </div>
-          <div className="dp-faq-list">
+          <div className="hm-faq-list hm-reveal">
             {faqs.map(([question, answer]) => (
               <details key={question}>
-                <summary>{question}</summary>
+                <summary>
+                  {question}
+                  <Plus aria-hidden="true" />
+                </summary>
                 <p>{answer}</p>
               </details>
             ))}
           </div>
         </section>
-        <section className="dp-final-cta dp-wrap">
-          <span className="dp-eyebrow">GOT SOMETHING IN MIND?</span>
-          <h2>
-            Let’s make it
-            <br />
-            <span>your next campaign.</span>
-          </h2>
-          <ButtonLink to="/signup">
-            Start a conversation <Arrow />
-          </ButtonLink>
+
+        {/* Final CTA */}
+        <section className="hm-cta-wrap dp-wrap">
+          <div className="hm-cta hm-reveal">
+            <span className="hm-pill">READY WHEN YOU ARE</span>
+            <h2>
+              Your next customers are
+              <br />
+              <span>one message away.</span>
+            </h2>
+            <Link
+              className="hm-cta-input"
+              to="/signup"
+              aria-label="Start a conversation with Daemon"
+            >
+              <span>Tell Daemon what you want to grow…</span>
+              <span className="hm-cta-send">
+                <SendHorizontal aria-hidden="true" />
+              </span>
+            </Link>
+            <div className="hm-cta-foot">
+              <span>
+                <Building2 aria-hidden="true" />
+                For agencies & businesses
+              </span>
+              <span>
+                <CheckCheck aria-hidden="true" />
+                Nothing launches without your approval
+              </span>
+            </div>
+          </div>
         </section>
       </main>
-      <footer className="dp-footer dp-wrap">
+      <footer className="hm-footer dp-wrap">
         <div>
           <Logo />
-          <p>
-            A little conversation.
-            <br />A whole lot of possibility.
-          </p>
+          <p>One chat. Real growth.</p>
         </div>
         <nav aria-label="Footer navigation">
           <a href="#product">Product</a>
+          <a href="#workspace">Workspace</a>
           <a href="#services">Services</a>
           <a href="#pricing">Pricing</a>
           <Link to="/login">Log in</Link>

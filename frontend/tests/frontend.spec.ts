@@ -18,10 +18,18 @@ test("marketing, proposed plans and complete account flows", async ({
   await expect(
     page.locator(".dp-price").filter({ hasText: "Pricing to be announced" }),
   ).toHaveCount(2);
+  // A pricing card has already chosen the type, so sign-up opens on the form.
   await page.getByRole("link", { name: "Explore Agency" }).click();
-  await expect(
-    page.getByRole("button", { name: "Agency", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".dp-role-chosen")).toContainText("Agency");
+  // Changing the type goes back to the two cards; picking one reopens the form.
+  await page.getByRole("button", { name: "Change account type" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "How will you use Daemon?",
+  );
+  await page.getByRole("button", { name: /^Continue as Business/ }).click();
+  await expect(page.getByLabel("Business name")).toBeVisible();
+  await page.getByRole("button", { name: "Change account type" }).click();
+  await page.getByRole("button", { name: /^Continue as Agency/ }).click();
   await page.getByLabel("Agency name").fill("Sample Studio");
   await page.getByLabel("Email address").fill("local@example.com");
   await page.locator("#password").fill("sample-passphrase");

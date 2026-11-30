@@ -1,0 +1,268 @@
+/* Sign-up step 1: choose Business or Agency */
+#daemon-site .dp-role-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: clamp(32px, 6vw, 72px) clamp(40px, 6vw, 80px);
+}
+#daemon-site .dp-role-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 640px;
+}
+#daemon-site .dp-role-intro h1 {
+  margin-top: 18px;
+  font-size: clamp(34px, 5vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+  outline: none;
+}
+#daemon-site .dp-role-intro h1 span {
+  color: var(--dp-red);
+}
+#daemon-site .dp-role-intro p {
+  margin-top: 14px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--dp-muted);
+}
+#daemon-site .dp-role-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 24px);
+  width: 100%;
+  max-width: 880px;
+  margin-top: clamp(28px, 4vw, 44px);
+}
+#daemon-site .dp-role-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding: clamp(24px, 3vw, 36px);
+  text-align: left;
+  color: var(--dp-text);
+  background: var(--dp-panel);
+  border: 1px solid var(--dp-line);
+  border-radius: 22px;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  animation: dp-role-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  transition:
+    transform 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+#daemon-site .dp-role-card:before {
+  content: "";
+  position: absolute;
+  inset: auto -30% -60% auto;
+  width: 70%;
+  aspect-ratio: 1;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--dp-red) 22%, transparent), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+#daemon-site .dp-role-card:hover,
+#daemon-site .dp-role-card:focus-visible {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--dp-red) 60%, var(--dp-line));
+  box-shadow: 0 26px 60px var(--dp-shadow);
+}
+#daemon-site .dp-role-card:hover:before,
+#daemon-site .dp-role-card:focus-visible:before {
+  opacity: 1;
+}
+#daemon-site .dp-role-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#daemon-site .dp-role-card-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  color: var(--dp-red);
+  background: var(--dp-soft);
+  border-radius: 15px;
+  transition:
+    background 0.25s,
+    color 0.25s,
+    transform 0.25s;
+}
+#daemon-site .dp-role-card-icon svg {
+  width: 24px;
+  height: 24px;
+}
+#daemon-site .dp-role-card:hover .dp-role-card-icon,
+#daemon-site .dp-role-card:focus-visible .dp-role-card-icon {
+  color: #fff;
+  background: var(--app-action);
+  transform: rotate(-6deg);
+}
+#daemon-site .dp-role-card-eyebrow {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 1.3px;
+  color: var(--dp-muted);
+}
+#daemon-site .dp-role-card-title {
+  margin-top: 22px;
+  font-size: clamp(26px, 2.6vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+#daemon-site .dp-role-card-text {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--dp-muted);
+}
+#daemon-site .dp-role-card-points {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--dp-line);
+  font-size: 14px;
+}
+#daemon-site .dp-role-card-points > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#daemon-site .dp-role-card-points svg {
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  color: var(--dp-green);
+  background: color-mix(in srgb, var(--dp-green) 14%, transparent);
+  border-radius: 50%;
+}
+#daemon-site .dp-role-card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 26px;
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--app-action);
+  border-radius: 10px;
+}
+#daemon-site .dp-role-switch {
+  margin-top: 28px;
+  font-size: 13px;
+  color: var(--dp-muted);
+}
+
+/* Sign-up step 2: chosen type chip + form side opening */
+#daemon-site .dp-role-chosen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 10px 10px 10px 10px;
+  background: var(--dp-soft);
+  border: 1px solid color-mix(in srgb, var(--dp-red) 40%, var(--dp-line));
+  border-radius: 14px;
+}
+#daemon-site .dp-role-chosen-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  color: #fff;
+  background: var(--app-action);
+  border-radius: 11px;
+}
+#daemon-site .dp-role-chosen-icon svg {
+  width: 18px;
+  height: 18px;
+}
+#daemon-site .dp-role-chosen-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+#daemon-site .dp-role-chosen-text small {
+  font-size: 11px;
+  color: var(--dp-muted);
+}
+#daemon-site .dp-role-chosen-text strong {
+  font-size: 15px;
+}
+#daemon-site .dp-role-chosen button {
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dp-text);
+  background: var(--dp-panel);
+  border: 1px solid var(--dp-line);
+  border-radius: 9px;
+  cursor: pointer;
+}
+#daemon-site .dp-role-chosen button:hover {
+  border-color: var(--dp-red);
+}
+#daemon-site .dp-auth-content h1:focus {
+  outline: none;
+}
+#daemon-site .dp-auth-layout.is-opening .dp-auth-content {
+  animation: dp-form-open 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+#daemon-site .dp-auth-layout.is-opening .dp-auth-story > * {
+  animation: dp-role-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+@media (max-width: 700px) {
+  #daemon-site .dp-role-cards {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 480px;
+  }
+  #daemon-site .dp-role-card-title {
+    margin-top: 16px;
+  }
+  #daemon-site .dp-role-card-points {
+    margin-top: 16px;
+    padding-top: 14px;
+  }
+  #daemon-site .dp-role-card-cta {
+    margin-top: 20px;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@keyframes dp-role-rise {
+  from {
+    transform: translateY(18px);
+  }
+}
+@keyframes dp-form-open {
+  from {
+    transform: translateX(28px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #daemon-site .dp-role-card,
+  #daemon-site .dp-auth-layout.is-opening .dp-auth-content,
+  #daemon-site .dp-auth-layout.is-opening .dp-auth-story > * {
+    animation: none;
+    transition: none;
+  }
+}

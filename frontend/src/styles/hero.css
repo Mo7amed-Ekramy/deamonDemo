@@ -633,29 +633,96 @@ html[data-theme="light"] #daemon-site .dp-social {
 }
 @media (max-width: 650px) {
   #daemon-site .dp-hero {
-    gap: 40px;
+    gap: 0;
     padding-block: 40px 52px;
   }
+  /* Phones: copy → chat → buttons. The copy wrapper dissolves into the grid
+     so its buttons can be reordered after the chat without duplicating them. */
+  #daemon-site .dp-hero-copy {
+    display: contents;
+  }
   #daemon-site .dp-hero-chat {
-    max-width: 480px;
+    order: 2;
+    margin-top: 36px;
+  }
+  #daemon-site .dp-hero .dp-action-row {
+    order: 3;
+    margin-top: 24px;
+  }
+  /* Phones: headline + chat tell the story; the intro paragraph is tablet/desktop only */
+  #daemon-site .dp-hero-copy > p {
+    display: none;
+  }
+  #daemon-site .dp-hero h1 {
+    margin-bottom: 16px;
+  }
+  #daemon-site .dp-hero .dp-hero-foot {
+    margin-top: 0;
+  }
+  #daemon-site .dp-hero-chat {
+    max-width: 420px;
+  }
+  #daemon-site .dp-chat-window {
+    border-radius: 14px;
   }
   #daemon-site .dp-chat-head {
-    padding: 12px 14px;
-    min-height: 56px;
+    padding: 10px 12px;
+    min-height: 50px;
+    gap: 8px;
+  }
+  #daemon-site .dp-chat-window .dp-agent-avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+    border-radius: 6px;
   }
   #daemon-site .dp-chat-body {
-    height: 450px;
-    padding: 16px 12px 8px;
-    gap: 10px;
+    height: 360px;
+    padding: 14px 10px 6px;
+    gap: 8px;
+  }
+  #daemon-site .dp-msg-user p,
+  #daemon-site .dp-reply > p {
+    font-size: 12px;
+  }
+  #daemon-site .dp-msg-user p {
+    padding: 8px 11px;
+  }
+  #daemon-site .dp-result-top span,
+  #daemon-site .dp-customers-label {
+    font-size: 10.5px;
+  }
+  #daemon-site .dp-customers-count {
+    font-size: 22px;
+  }
+  #daemon-site .dp-tick {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+  #daemon-site .dp-chart-axis {
+    font-size: 9px;
+  }
+  #daemon-site .dp-crowd {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  #daemon-site .dp-composer {
+    height: 44px;
+    font-size: 12px;
+  }
+  #daemon-site .dp-send {
+    width: 30px;
+    height: 30px;
   }
   #daemon-site .dp-msg-user p {
     max-width: 85%;
   }
   #daemon-site .dp-result {
-    padding: 12px 12px 11px;
+    padding: 11px 11px 10px;
+    border-radius: 12px;
   }
   #daemon-site .dp-result-top strong {
-    font-size: 32px;
+    font-size: 28px;
   }
   #daemon-site .dp-composer {
     margin: 2px 10px 10px;
@@ -675,7 +742,7 @@ html[data-theme="light"] #daemon-site .dp-social {
 }
 @media (max-width: 380px) {
   #daemon-site .dp-chat-body {
-    height: 470px;
+    height: 375px;
   }
   #daemon-site .dp-live-chip {
     padding: 4px 8px;
@@ -690,10 +757,10 @@ html[data-theme="light"] #daemon-site .dp-social {
     font-size: 12px;
   }
   #daemon-site .dp-result-top strong {
-    font-size: 28px;
+    font-size: 25px;
   }
   #daemon-site .dp-customers-count {
-    font-size: 24px;
+    font-size: 20px;
   }
 }
 

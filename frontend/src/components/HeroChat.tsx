@@ -86,14 +86,16 @@ const PARTICLES = [
 
 /* Simple social glyphs (24×24, white on a coloured tile) */
 const W = "#fff";
-const SOCIAL: {
+export const SOCIAL: {
   name: string;
+  label: string;
   bg: string;
   glyph: ReactNode;
   pos: [top: number, left: number, size: number, blur: number, rot: number];
 }[] = [
   {
     name: "instagram",
+    label: "Instagram",
     bg: "linear-gradient(45deg,#f9a825,#e1306c 55%,#833ab4)",
     glyph: (
       <>
@@ -106,6 +108,7 @@ const SOCIAL: {
   },
   {
     name: "facebook",
+    label: "Facebook",
     bg: "#1877f2",
     glyph: (
       <path
@@ -117,12 +120,14 @@ const SOCIAL: {
   },
   {
     name: "youtube",
+    label: "YouTube",
     bg: "#ff0033",
     glyph: <path fill={W} d="M9.5 7.5v9l7.5-4.5z" />,
     pos: [1, 80, 50, 2, 8],
   },
   {
     name: "tiktok",
+    label: "TikTok",
     bg: "#111",
     glyph: (
       <path
@@ -134,6 +139,7 @@ const SOCIAL: {
   },
   {
     name: "whatsapp",
+    label: "WhatsApp",
     bg: "#25d366",
     glyph: (
       <>
@@ -148,6 +154,7 @@ const SOCIAL: {
   },
   {
     name: "linkedin",
+    label: "LinkedIn",
     bg: "#0a66c2",
     glyph: (
       <path
@@ -162,6 +169,7 @@ const SOCIAL: {
   },
   {
     name: "x",
+    label: "X",
     bg: "#2a2a2a",
     glyph: (
       <path d="M6 6l12 12M18 6L6 18" stroke={W} strokeWidth="2.4" strokeLinecap="round" />
@@ -170,6 +178,7 @@ const SOCIAL: {
   },
   {
     name: "heart",
+    label: "Likes",
     bg: "#ff3b5c",
     glyph: (
       <path
@@ -181,6 +190,7 @@ const SOCIAL: {
   },
   {
     name: "like",
+    label: "Reactions",
     bg: "#4c8dff",
     glyph: (
       <path

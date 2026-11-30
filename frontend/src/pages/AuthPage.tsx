@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   Building2,
+  Check,
   CircleCheck,
   Eye,
   EyeOff,
@@ -78,18 +79,74 @@ function EmailField() {
     </label>
   );
 }
+const ROLES = [
+  {
+    id: "business",
+    Icon: Store,
+    eyebrow: "FOR YOUR BRAND",
+    title: "Business",
+    text: "Grow your own brand with an AI marketing team.",
+    points: [
+      "One workspace for your brand",
+      "Campaigns, creatives & approvals",
+      "Made for owners & in-house teams",
+    ],
+    story: {
+      title: ["Your brand.", "Your AI team."],
+      text: "Tell Daemon what you want to grow. It plans, creates and learns with you.",
+    },
+  },
+  {
+    id: "agency",
+    Icon: Building2,
+    eyebrow: "FOR YOUR CLIENTS",
+    title: "Agency",
+    text: "Run growth for every client from one place.",
+    points: [
+      "A separate workspace per client",
+      "Team roles & collaboration",
+      "A shared agency playbook",
+    ],
+    story: {
+      title: ["Every client.", "One workspace."],
+      text: "Give every client their own space, and your team one place to run it all.",
+    },
+  },
+] as const;
+
 export function AuthPage({ mode }: { mode: string }) {
   const [params] = useSearchParams();
   const initialRole: AccountType =
     params.get("plan") === "agency" ? "agency" : "business";
   const [role, setRole] = useState<AccountType>(initialRole);
   const [stage, setStage] = useState("form");
+  // Sign-up starts by choosing an account type, unless a pricing card already chose one.
+  const [signupStep, setSignupStep] = useState<"choose" | "form">(
+    mode === "signup" && !params.has("plan") ? "choose" : "form",
+  );
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const stepChanged = useRef(false);
+  useEffect(() => {
+    if (!stepChanged.current) return;
+    headingRef.current?.focus();
+  }, [signupStep]);
+  function chooseRole(next: AccountType) {
+    setRole(next);
+    setError("");
+    stepChanged.current = true;
+    setSignupStep("form");
+  }
+  function changeRole() {
+    stepChanged.current = true;
+    setSignupStep("choose");
+  }
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
   const { update } = useWorkspace();
   const signup = mode === "signup",
     forgot = mode === "forgot-password",
     reset = mode === "reset-password";
+  const roleInfo = ROLES.find((r) => r.id === role) ?? ROLES[0];
   const title = signup
     ? "Let’s get you started."
     : forgot
@@ -136,19 +193,81 @@ export function AuthPage({ mode }: { mode: string }) {
           </Link>
         </div>
       </header>
-      <main id="main-content" className="dp-auth-layout dp-wrap">
+      {signup && signupStep === "choose" ? (
+        <main id="main-content" className="dp-role-step dp-wrap">
+          <div className="dp-role-intro">
+            <span className="hm-pill">STEP 1 OF 2</span>
+            <h1 ref={headingRef} tabIndex={-1}>
+              How will you use <span>Daemon?</span>
+            </h1>
+            <p>Pick the workspace that fits. We’ll set everything up around you.</p>
+          </div>
+          <div className="dp-role-cards">
+            {ROLES.map(({ id, Icon, eyebrow, title: name, text, points }, i) => (
+              <button
+                key={id}
+                type="button"
+                className="dp-role-card"
+                style={{ animationDelay: `${i * 90}ms` }}
+                onClick={() => chooseRole(id)}
+                aria-label={`Continue as ${name}: ${text}`}
+              >
+                <span className="dp-role-card-top">
+                  <span className="dp-role-card-icon">
+                    <Icon aria-hidden="true" />
+                  </span>
+                  <span className="dp-role-card-eyebrow">{eyebrow}</span>
+                </span>
+                <span className="dp-role-card-title">{name}</span>
+                <span className="dp-role-card-text">{text}</span>
+                <span className="dp-role-card-points">
+                  {points.map((point) => (
+                    <span key={point}>
+                      <Check aria-hidden="true" />
+                      {point}
+                    </span>
+                  ))}
+                </span>
+                <span className="dp-role-card-cta">
+                  Continue as {name} <Arrow />
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="dp-auth-switch dp-role-switch">
+            Already have an account? <Link to="/login">Log in</Link>
+          </div>
+        </main>
+      ) : (
+      <main
+        id="main-content"
+        className={`dp-auth-layout dp-wrap ${signup ? "is-opening" : ""}`}
+      >
         <aside className="dp-auth-story">
-          <span className="dp-eyebrow">A HOME FOR YOUR NEXT BIG IDEA</span>
-          <h2>
-            Great campaigns
-            <br />
-            start with
-            <br />
-            <span>a conversation.</span>
-          </h2>
+          <span className="dp-eyebrow">
+            {signup ? roleInfo.eyebrow : "A HOME FOR YOUR NEXT BIG IDEA"}
+          </span>
+          {signup ? (
+            <h2>
+              {roleInfo.story.title[0]}
+              <br />
+              {roleInfo.story.title[1]}
+              <br />
+              <span>Real growth.</span>
+            </h2>
+          ) : (
+            <h2>
+              Great campaigns
+              <br />
+              start with
+              <br />
+              <span>a conversation.</span>
+            </h2>
+          )}
           <p>
-            Your brand, your goals and all the ideas in between. Bring them
-            together with Daemon.
+            {signup
+              ? roleInfo.story.text
+              : "Your brand, your goals and all the ideas in between. Bring them together with Daemon."}
           </p>
           <div className="dp-auth-story-card">
             <span className="dp-agent-avatar">d.</span>
@@ -227,17 +346,19 @@ export function AuthPage({ mode }: { mode: string }) {
               <>
                 <span className="dp-eyebrow">
                   {signup
-                    ? "MAKE ROOM FOR YOUR IDEAS"
+                    ? "STEP 2 OF 2"
                     : forgot
                       ? "LET’S GET YOU BACK IN"
                       : reset
                         ? "A FRESH START"
                         : "BACK TO YOUR NEXT BIG IDEA"}
                 </span>
-                <h1>{title}</h1>
+                <h1 ref={headingRef} tabIndex={-1}>
+                  {title}
+                </h1>
                 <p>
                   {signup
-                    ? "Choose how you’ll use Daemon. Your workspace starts here."
+                    ? `Create your ${role === "agency" ? "agency" : "business"} workspace in a minute.`
                     : forgot
                       ? "Enter the email address linked to your account to start the reset flow."
                       : reset
@@ -246,20 +367,20 @@ export function AuthPage({ mode }: { mode: string }) {
                 </p>
                 {signup && (
                   <>
-                    <div className="dp-role-picker" aria-label="Account type">
+                    <div className="dp-role-chosen">
+                      <span className="dp-role-chosen-icon">
+                        <roleInfo.Icon aria-hidden="true" />
+                      </span>
+                      <span className="dp-role-chosen-text">
+                        <small>Signing up as</small>
+                        <strong>{roleInfo.title}</strong>
+                      </span>
                       <button
-                        aria-pressed={role === "business"}
-                        onClick={() => setRole("business")}
+                        type="button"
+                        onClick={changeRole}
+                        aria-label="Change account type"
                       >
-                        <Store />
-                        Business
-                      </button>
-                      <button
-                        aria-pressed={role === "agency"}
-                        onClick={() => setRole("agency")}
-                      >
-                        <Building2 />
-                        Agency
+                        Change
                       </button>
                     </div>
                     {params.has("plan") && (
@@ -343,6 +464,7 @@ export function AuthPage({ mode }: { mode: string }) {
           </div>
         </div>
       </main>
+      )}
     </PublicShell>
   );
 }
