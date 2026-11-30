@@ -8,7 +8,7 @@ test("marketing, proposed plans and complete account flows", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "A whole campaign.",
+    "Real growth.",
   );
   await page
     .getByRole("navigation", { name: "Main navigation" })

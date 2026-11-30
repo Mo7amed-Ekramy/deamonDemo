@@ -9,3 +9,4 @@ playwright-report/
 !.env.example
 tmp/
 .agent/
+Docs/

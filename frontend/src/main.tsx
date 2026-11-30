@@ -18,6 +18,7 @@ import "./styles/reference.css";
 import "./styles/app.css";
 import "./styles/canvas.css";
 import "./styles/sidebar.css";
+import "./styles/hero.css";
 
 function ScrollAndTitle() {
   const { pathname, hash } = useLocation();

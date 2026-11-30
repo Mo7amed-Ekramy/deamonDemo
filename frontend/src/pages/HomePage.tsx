@@ -6,10 +6,7 @@ import {
   ChartNoAxesCombined,
   CheckCheck,
   CircleCheck,
-  Clapperboard,
   Compass,
-  FileText,
-  GitBranch,
   MessagesSquare,
   Palette,
   Play,
@@ -25,6 +22,11 @@ import {
   PublicShell,
   ThemeToggle,
 } from "../components/ui";
+import {
+  HeroBackdrop,
+  HeroChat,
+  TypedWords,
+} from "../components/HeroChat";
 
 const shots = {
   chat: {
@@ -116,69 +118,12 @@ function SectionHeading({
     </div>
   );
 }
-function HeroIllustration() {
-  return (
-    <div
-      className="dp-hero-art"
-      aria-label="A conversation updating a shared campaign plan"
-    >
-      <div className="dp-art-top">
-        <span className="dp-tiny-logo">
-          <span className="brand-dot">●</span> daemon
-        </span>
-        <span>Morrow Coffee / Autumn launch</span>
-      </div>
-      <div className="dp-art-chat">
-        <span className="dp-mini-avatar">MC</span>
-        <p>
-          Let’s make this autumn
-          <br />
-          our next big thing.
-        </p>
-      </div>
-      <div className="dp-art-agent">
-        <span className="dp-agent-avatar">d.</span>
-        <div>
-          <strong>
-            A little autumn.
-            <br />A lot of possibility.
-          </strong>
-          <p>Your campaign is taking shape.</p>
-        </div>
-      </div>
-      <div className="dp-art-plan">
-        <div>
-          <span className="dp-eyebrow">SHARED CAMPAIGN PLAN</span>
-          <span className="dp-vbadge">v2</span>
-        </div>
-        <h3>Your everyday autumn ritual</h3>
-        <div className="dp-art-output">
-          <FileText />
-          <span>Strategy & audience</span>
-          <span>Ready</span>
-        </div>
-        <div className="dp-art-output">
-          <Type />
-          <span>Egyptian Arabic captions</span>
-          <span>3 posts</span>
-        </div>
-        <div className="dp-art-output dp-output-new">
-          <Clapperboard />
-          <span>Product reel</span>
-          <span>Added</span>
-        </div>
-      </div>
-      <div className="dp-art-update">
-        <GitBranch />
-        <span>
-          New chat. Same workspace.
-          <small>Your latest idea is already in the plan.</small>
-        </span>
-      </div>
-      <span className="dp-art-sample">ILLUSTRATIVE CAMPAIGN</span>
-    </div>
-  );
-}
+const growthWords = [
+  "Real growth.",
+  "More sales.",
+  "Bigger reach.",
+  "Loyal fans.",
+];
 export function HomePage() {
   const [audience, setAudience] = useState("business");
   const [shot, setShot] = useState<keyof typeof shots>("chat");
@@ -204,28 +149,33 @@ export function HomePage() {
       </header>
       <main id="main-content">
         <section className="dp-hero dp-wrap" aria-labelledby="hero-heading">
+          <HeroBackdrop />
           <div className="dp-hero-copy">
-            <div className="dp-eyebrow">
+            <div className="dp-eyebrow dp-hero-pill">
               <span className="dp-live-dot" />
-              MEET YOUR AI MARKETING TEAM
+              AI MARKETING AGENCY · BUILT FOR EGYPT
             </div>
             <h1 id="hero-heading">
-              Big ideas.
-              <br />
-              One conversation.
-              <br />
-              <span>A whole campaign.</span>
+              <span className="sr-only">
+                One chat. Your AI agency. Real growth.
+              </span>
+              <span aria-hidden="true">
+                Daemon Agent.
+                <br />
+                <TypedWords words={growthWords} />
+              </span>
             </h1>
             <p>
-              Meet Daemon. Your space to turn a business brief into a clear
-              plan, creative work and a campaign ready to go.
+              Send one message. Your AI marketing team turns it into a
+              campaign that brings more people to your door and more sales to
+              your business.
             </p>
             <div className="dp-action-row">
               <ButtonLink to="/signup">
-                Build your next campaign <Arrow />
+                Start growing with Daemon <Arrow />
               </ButtonLink>
               <a className="dp-button dp-outline" href="#workspace">
-                Take a look inside <Play />
+                See it in action <Play />
               </a>
             </div>
             <div className="dp-hero-foot">
@@ -235,11 +185,11 @@ export function HomePage() {
               </span>
               <span>
                 <CheckCheck />
-                Your approval. Your direction.
+                Nothing launches without your approval
               </span>
             </div>
           </div>
-          <HeroIllustration />
+          <HeroChat />
         </section>
         <div className="dp-principles dp-wrap">
           <span>FROM FIRST THOUGHT TO FINAL CREATIVE</span>
