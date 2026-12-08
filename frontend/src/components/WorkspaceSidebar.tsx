@@ -21,7 +21,7 @@ export function WorkspaceSidebar({
   collapse,
 }: {
   project: Project;
-  view: "chat" | "map" | "preview";
+  view: "chat" | "map" | "preview" | "approvals" | "results";
   chatId: string;
   newProject: () => void;
   newChat: (project: Project) => void;
@@ -62,7 +62,7 @@ export function WorkspaceSidebar({
       </div>
       <section className="sidebar-project-section" aria-label="Projects">
         <div className="sidebar-section-label">
-          <span>PROJECTS</span>
+          <span>{data.accountType === "agency" ? "CLIENTS" : "PROJECTS"}</span>
           <button
             className="sidebar-add-project"
             onClick={newProject}

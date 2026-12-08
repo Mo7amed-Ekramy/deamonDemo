@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import {
   Background,
   BackgroundVariant,
@@ -17,7 +17,6 @@ import type {
   NodeProps,
   ReactFlowInstance,
   Viewport,
-  XYPosition,
 } from "@xyflow/react";
 import {
   ArrowUpRight,
@@ -32,7 +31,10 @@ import {
   Sparkles,
   Type,
 } from "lucide-react";
-import type { Project } from "../data/workspace";
+import { campaignCardPositions, projectStatus } from "../data/workspace";
+import type { CanvasLayout, ItemStatus, Project } from "../data/workspace";
+import { useWorkspace } from "../state/WorkspaceProvider";
+import { StatusBadge } from "./ui";
 import "@xyflow/react/dist/style.css";
 
 type CardKind =
@@ -42,58 +44,14 @@ type CardData = {
   title: string;
   subtitle: string;
   eyebrow: string;
-  status: string;
+  status: ItemStatus;
   changed: boolean;
   active: boolean;
   open: (id: string) => void;
 };
 type CampaignNode = Node<CardData, "campaign">;
-interface CanvasSnapshot {
-  positions: Record<string, XYPosition>;
-  viewport?: Viewport;
-  size?: { width: number; height: number };
-}
-const positions: Record<string, XYPosition> = {
-  overview: { x: 0, y: 0 },
-  strategy: { x: -350, y: -190 },
-  copy: { x: 0, y: -260 },
-  visual: { x: 350, y: -170 },
-  reel: { x: 350, y: 170 },
-  schedule: { x: 0, y: 250 },
-  learning: { x: -350, y: 160 },
-};
-function readSnapshot(key: string): CanvasSnapshot {
-  try {
-    const value = JSON.parse(localStorage.getItem(key) || "null");
-    const valid = (p: unknown): p is XYPosition =>
-      !!p &&
-      typeof p === "object" &&
-      Number.isFinite((p as XYPosition).x) &&
-      Number.isFinite((p as XYPosition).y);
-    const savedPositions = Object.fromEntries(
-      Object.entries(value?.positions || {}).filter(
-        ([id, p]) => id in positions && valid(p),
-      ),
-    );
-    const v = value?.viewport,
-      zoom = value?.viewport?.zoom;
-    const size = value?.size;
-    return {
-      positions: savedPositions as Record<string, XYPosition>,
-      ...(valid(v) && Number.isFinite(zoom) && zoom >= 0.2 && zoom <= 1.6
-        ? { viewport: { x: v.x, y: v.y, zoom } }
-        : {}),
-      ...(Number.isFinite(size?.width) &&
-      size.width > 0 &&
-      Number.isFinite(size?.height) &&
-      size.height > 0
-        ? { size: { width: size.width, height: size.height } }
-        : {}),
-    };
-  } catch {
-    return { positions: {} };
-  }
-}
+const narrowCanvas = "(max-width: 700px)";
+const handlePositions = [Position.Left, Position.Right, Position.Top, Position.Bottom];
 const icons = {
   project: Sparkles,
   strategy: Compass,
@@ -103,36 +61,47 @@ const icons = {
   schedule: Calendar,
   learning: Sparkles,
 };
-const Card = memo(function Card({ id, data }: NodeProps<CampaignNode>) {
+function CampaignCard({
+  id,
+  data,
+  spatial = false,
+}: {
+  id: string;
+  data: CardData;
+  spatial?: boolean;
+}) {
   const Icon = icons[data.kind];
   return (
     <div
       className={`canvas-card canvas-card-${data.kind} ${data.active ? "is-active" : ""} ${data.changed ? "is-updated" : ""}`}
     >
-      {[Position.Left, Position.Right, Position.Top, Position.Bottom].map(
-        (p) => (
-          <span key={p}>
+      {spatial &&
+        handlePositions.map((position) => (
+          <span key={position}>
             <Handle
-              id={`in-${p}`}
+              id={`in-${position}`}
               type="target"
-              position={p}
+              position={position}
               isConnectable={false}
             />
             <Handle
-              id={`out-${p}`}
+              id={`out-${position}`}
               type="source"
-              position={p}
+              position={position}
               isConnectable={false}
             />
           </span>
-        ),
-      )}
-      <div className="canvas-card-handle">
+        ))}
+      <div
+        className={spatial ? "canvas-card-heading canvas-card-handle" : "canvas-card-heading"}
+      >
         <span className="canvas-card-icon">
           <Icon size={17} />
         </span>
         <span className="canvas-card-eyebrow">{data.eyebrow}</span>
-        <Grip className="canvas-grip" size={14} aria-label="Drag card" />
+        {spatial && (
+          <Grip className="canvas-grip" size={14} aria-label="Drag card" />
+        )}
       </div>
       <button
         className="canvas-card-content nodrag"
@@ -153,12 +122,15 @@ const Card = memo(function Card({ id, data }: NodeProps<CampaignNode>) {
         <strong>{data.title}</strong>
         <span className="canvas-card-subtitle">{data.subtitle}</span>
         <span className="canvas-card-bottom">
-          <span>{data.status}</span>
+          <StatusBadge status={data.status} />
           <ArrowUpRight size={14} aria-hidden="true" />
         </span>
       </button>
     </div>
   );
+}
+const Card = memo(function Card({ id, data }: NodeProps<CampaignNode>) {
+  return <CampaignCard id={id} data={data} spatial />;
 });
 const nodeTypes = { campaign: Card };
 
@@ -216,52 +188,60 @@ export function CampaignCanvas({
   selected: string;
   onSelect: (id: string) => void;
 }) {
-  const key = `daemon.canvas.v1:${project.id}`;
-  const [saved] = useState(() => readSnapshot(key));
-  const cached = useRef(saved);
-  const instance = useRef<ReactFlowInstance<CampaignNode> | null>(null);
-  const container = useRef<HTMLDivElement>(null);
-  const [small] = useState(
-    () => window.matchMedia("(max-width: 700px)").matches,
-  );
-  const [saveError, setSaveError] = useState(false);
-  const latest = project.plan.changes.at(-1);
-  const approved = project.plan.approvedVersion === project.plan.version;
-  const makeNodes = useCallback((): CampaignNode[] => {
+  const { id, name, campaign, plan } = project;
+  const { positions } = project.canvasLayout;
+  const { approvals, stage } = project;
+  const statusFor = (node: string): ItemStatus =>
+    node === "learning"
+      ? stage === "published"
+        ? "published"
+        : "draft"
+      : (approvals.find((item) => item.node === node)?.status ??
+        projectStatus(project));
+  const [narrow, setNarrow] = useState(() => matchMedia(narrowCanvas).matches);
+  useEffect(() => {
+    const media = matchMedia(narrowCanvas);
+    const sync = () => setNarrow(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  const latest = plan.changes.at(-1);
+  const plannedNodes = useMemo((): CampaignNode[] => {
     const definitions: {
       id: string;
       kind: CardKind;
       title: string;
       subtitle: string;
       eyebrow: string;
-      status: string;
+      status: ItemStatus;
     }[] = [
       {
         id: "overview",
         kind: "project",
-        title: project.name,
-        subtitle: project.campaign,
+        title: name,
+        subtitle: campaign,
         eyebrow: "YOUR PROJECT",
-        status: `Shared plan · v${project.plan.version}`,
+        status: statusFor("overview"),
       },
       {
         id: "strategy",
         kind: "strategy",
         title: "Campaign strategy",
         subtitle:
-          project.id === "morrow-coffee"
+          id === "morrow-coffee"
             ? "Your everyday autumn ritual"
             : "Your next chapter",
         eyebrow: "THE DIRECTION",
-        status: approved ? "Approved" : "Ready to review",
+        status: statusFor("strategy"),
       },
       {
         id: "copy",
         kind: "copy",
         title: "Ad copy",
-        subtitle: `3 ${project.plan.language} captions`,
+        subtitle: `3 ${plan.language} captions`,
         eyebrow: "THE WORDS",
-        status: "Preview ready",
+        status: statusFor("copy"),
       },
       {
         id: "visual",
@@ -269,9 +249,9 @@ export function CampaignCanvas({
         title: "Visual concepts",
         subtitle: "Feed + story",
         eyebrow: "THE LOOK",
-        status: "Preview ready",
+        status: statusFor("visual"),
       },
-      ...(project.plan.reel
+      ...(plan.reel
         ? [
             {
               id: "reel",
@@ -279,7 +259,7 @@ export function CampaignCanvas({
               title: "Product reel",
               subtitle: "15s storyboard",
               eyebrow: "THE MOTION",
-              status: "Preview ready",
+              status: statusFor("reel"),
             },
           ]
         : []),
@@ -287,9 +267,9 @@ export function CampaignCanvas({
         id: "schedule",
         kind: "schedule",
         title: "Publishing",
-        subtitle: `${project.plan.days}-day plan`,
+        subtitle: `${plan.days}-day plan`,
         eyebrow: "THE ROLLOUT",
-        status: approved ? "Plan approved" : "Awaiting approval",
+        status: statusFor("schedule"),
       },
       {
         id: "learning",
@@ -297,13 +277,13 @@ export function CampaignCanvas({
         title: "Results & learning",
         subtitle: "Insights for your next campaign",
         eyebrow: "WHAT COMES NEXT",
-        status: "After the campaign runs",
+        status: statusFor("learning"),
       },
     ];
     return definitions.map((d) => ({
       id: d.id,
       type: "campaign",
-      position: cached.current.positions[d.id] || positions[d.id],
+      position: positions[d.id] ?? campaignCardPositions[d.id],
       dragHandle: ".canvas-card-handle",
       deletable: false,
       data: {
@@ -313,24 +293,79 @@ export function CampaignCanvas({
         open: onSelect,
       },
     }));
-  }, [project, selected, latest?.node, approved, onSelect]);
-  const [nodes, setNodes, onNodesChange] =
-    useNodesState<CampaignNode>(makeNodes());
-  useEffect(() => {
-    const next = makeNodes();
-    setNodes((current) =>
-      next.map((n) => ({
-        ...n,
-        position: current.find((c) => c.id === n.id)?.position || n.position,
-      })),
+  }, [
+    id,
+    name,
+    campaign,
+    plan,
+    positions,
+    selected,
+    latest?.node,
+    approvals,
+    stage,
+    onSelect,
+  ]);
+
+  if (narrow) {
+    return (
+      <div
+        className="campaign-canvas canvas-card-list"
+        role="region"
+        aria-label="Campaign cards"
+        tabIndex={0}
+      >
+        {plannedNodes.map(({ id, data }) => (
+          <CampaignCard key={id} id={id} data={data} />
+        ))}
+      </div>
     );
-  }, [makeNodes, setNodes]);
+  }
+
+  return (
+    <SpatialCampaignCanvas
+      project={project}
+      plannedNodes={plannedNodes}
+      onSelect={onSelect}
+    />
+  );
+}
+
+function SpatialCampaignCanvas({
+  project,
+  plannedNodes,
+  onSelect,
+}: {
+  project: Project;
+  plannedNodes: CampaignNode[];
+  onSelect: (id: string) => void;
+}) {
+  const { updateProject } = useWorkspace();
+  const { id, plan } = project;
+  const [{ viewport: initialViewport, size: initialSize }] = useState(
+    () => project.canvasLayout,
+  );
+  const instance = useRef<ReactFlowInstance<CampaignNode> | null>(null);
+  const container = useRef<HTMLDivElement>(null);
+  const [nodes, setNodes, onNodesChange] =
+    useNodesState<CampaignNode>(plannedNodes);
+  useEffect(() => {
+    setNodes((current) =>
+      plannedNodes.map((node) => {
+        const existing = current.find((item) => item.id === node.id);
+        return {
+          ...existing,
+          ...node,
+          position: existing?.dragging ? existing.position : node.position,
+        };
+      }),
+    );
+  }, [plannedNodes, setNodes]);
   const edges: Edge[] = useMemo(() => {
     const targets = [
       ["strategy", "left", "right"],
       ["copy", "top", "bottom"],
       ["visual", "right", "left"],
-      ...(project.plan.reel ? [["reel", "right", "left"]] : []),
+      ...(plan.reel ? [["reel", "right", "left"]] : []),
       ["schedule", "bottom", "top"],
       ["learning", "left", "right"],
     ];
@@ -353,42 +388,38 @@ export function CampaignCanvas({
       style: { stroke: "var(--canvas-line)", strokeWidth: 1.3 },
       className: id === "learning" ? "canvas-future-edge" : undefined,
     }));
-  }, [project.plan.reel]);
-  function save(viewport?: Viewport) {
-    if (!instance.current) return;
-    const currentPositions = Object.fromEntries(
-      instance.current.getNodes().map((n) => [n.id, n.position]),
-    );
-    cached.current = {
-      positions: { ...cached.current.positions, ...currentPositions },
-      viewport: viewport || instance.current.getViewport(),
-      size: {
-        width: container.current?.clientWidth || innerWidth,
-        height: container.current?.clientHeight || innerHeight,
-      },
+  }, [plan.reel]);
+  function updateLayout(updater: (layout: CanvasLayout) => CanvasLayout) {
+    updateProject(id, (current) => ({
+      ...current,
+      canvasLayout: updater(current.canvasLayout),
+    }));
+  }
+  function saveViewport(viewport: Viewport) {
+    if (!container.current) return;
+    const size = {
+      width: container.current.clientWidth,
+      height: container.current.clientHeight,
     };
-    try {
-      localStorage.setItem(key, JSON.stringify(cached.current));
-      setSaveError(false);
-    } catch {
-      setSaveError(true);
-    }
+    updateLayout((layout) => ({ ...layout, viewport, size }));
   }
   function arrange() {
-    cached.current.positions = { ...positions };
+    updateLayout((layout) => ({
+      ...layout,
+      positions: { ...campaignCardPositions },
+    }));
     setNodes((current) =>
-      current.map((n) => ({ ...n, position: positions[n.id] })),
+      current.map((n) => ({ ...n, position: campaignCardPositions[n.id] })),
     );
     requestAnimationFrame(() => {
-      void instance.current
-        ?.fitView({
-          padding: 0.18,
-          maxZoom: 1,
-          duration: matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? 0
-            : 300,
-        })
-        .then(() => save());
+      if (!container.current) return;
+      void instance.current?.fitView({
+        padding: 0.18,
+        maxZoom: 1,
+        duration: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? 0
+          : 300,
+      });
     });
   }
   return (
@@ -398,39 +429,39 @@ export function CampaignCanvas({
       role="region"
       aria-label="Free movement campaign canvas"
     >
-      <div className="canvas-heading">
-        <span>CAMPAIGN WORKSPACE</span>
-        <h2>Everything, connected.</h2>
-      </div>
       <ReactFlow<CampaignNode>
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
         onNodesChange={(changes) => {
           onNodesChange(changes);
-          if (
-            changes.some(
-              (change) => change.type === "position" && !change.dragging,
-            )
-          )
-            requestAnimationFrame(() => save());
+          const moved = changes.flatMap((change) =>
+            change.type === "position" && change.position && !change.dragging
+              ? [[change.id, change.position] as const]
+              : [],
+          );
+          if (moved.length) {
+            updateLayout((layout) => ({
+              ...layout,
+              positions: { ...layout.positions, ...Object.fromEntries(moved) },
+            }));
+          }
         }}
         onInit={(flow) => {
           instance.current = flow;
-          if (saved.viewport && saved.size && container.current)
+          if (initialViewport && initialSize && container.current)
             void flow.setViewport({
-              ...saved.viewport,
+              ...initialViewport,
               x:
-                saved.viewport.x +
-                (container.current.clientWidth - saved.size.width) / 2,
+                initialViewport.x +
+                (container.current.clientWidth - initialSize.width) / 2,
               y:
-                saved.viewport.y +
-                (container.current.clientHeight - saved.size.height) / 2,
+                initialViewport.y +
+                (container.current.clientHeight - initialSize.height) / 2,
             });
-          else if (small) void flow.setCenter(120, 85, { zoom: 0.8 });
         }}
-        defaultViewport={saved.viewport || { x: 0, y: 0, zoom: 0.8 }}
-        fitView={!saved.viewport && !small}
+        defaultViewport={initialViewport ?? { x: 0, y: 0, zoom: 0.8 }}
+        fitView={!initialViewport}
         fitViewOptions={{ padding: 0.18, maxZoom: 1 }}
         minZoom={0.2}
         maxZoom={1.6}
@@ -447,8 +478,7 @@ export function CampaignCanvas({
         edgesFocusable={false}
         snapToGrid
         snapGrid={[20, 20]}
-        onNodeDragStop={() => save()}
-        onMoveEnd={(_, viewport) => save(viewport)}
+        onMoveEnd={(_, viewport) => saveViewport(viewport)}
         onPaneClick={() => onSelect("")}
         aria-label="Campaign canvas. Drag the background to move, use the controls to zoom, and drag card headers to arrange."
         proOptions={{ hideAttribution: false }}
@@ -462,9 +492,7 @@ export function CampaignCanvas({
         <CanvasControls arrange={arrange} />
       </ReactFlow>
       <div className="canvas-hint">
-        {saveError
-          ? "Layout stays in this tab; browser storage is unavailable."
-          : "Drag to explore · Pinch or Ctrl/⌘ + scroll to zoom"}
+        Drag to explore · Pinch or Ctrl/⌘ + scroll to zoom
       </div>
     </div>
   );

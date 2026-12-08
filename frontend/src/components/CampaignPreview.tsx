@@ -1,54 +1,141 @@
-import { useState } from "react";
-import { Ellipsis, ArrowUpRight } from "lucide-react";
-import type { Project } from "../data/workspace";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Ellipsis } from "lucide-react";
+import {
+  creativeValue,
+  directionFor,
+  IMAGE_STYLES,
+  projectStatus,
+} from "../data/workspace";
+import type {
+  CreativeArtifact,
+  Project,
+} from "../data/workspace";
+import { StatusBadge } from "./ui";
 
 export type PreviewFormat = "feed" | "story" | "reel";
+
+function VersionCompare({
+  project,
+  onSelect,
+}: {
+  project: Project;
+  onSelect: (artifact: CreativeArtifact, id: string) => void;
+}) {
+  const artifacts: CreativeArtifact[] = ["headline", "body", "image"];
+  return (
+    <section className="dc-versions" aria-label="Version comparison">
+      <h3>Compare versions</h3>
+      <p className="dc-muted">
+        Pick the version you want everywhere — preview, map and approvals.
+      </p>
+      <div className="dc-versions-grid">
+        {artifacts.map((artifact) => (
+          <div key={artifact}>
+            <h4>{artifact === "image" ? "Visual" : `Ad ${artifact}`}</h4>
+            <ul>
+              {project.creative.versions[artifact].map((version) => (
+                <li
+                  key={version.id}
+                  className={
+                    project.creative.selected[artifact] === version.id
+                      ? "is-selected"
+                      : undefined
+                  }
+                >
+                  <button
+                    onClick={() => onSelect(artifact, version.id)}
+                    aria-pressed={
+                      project.creative.selected[artifact] === version.id
+                    }
+                  >
+                    <span className="dc-version-tag">
+                      {String.fromCharCode(65 + (version.version - 1) % 26)} · v
+                      {version.version} · {version.source}
+                    </span>
+                    <span className="dc-version-value">
+                      {version.value.replace(/\n/g, " ")}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function CampaignPreview({
   project,
   format,
   setFormat,
   discuss,
   openMap,
+  onEdit,
+  onRegenerate,
+  onSelectVersion,
 }: {
   project: Project;
   format: PreviewFormat;
-  setFormat: (f: PreviewFormat) => void;
-  discuss: (s: string) => void;
+  setFormat: (format: PreviewFormat) => void;
+  discuss: (text: string) => void;
   openMap: () => void;
+  onEdit: (artifact: CreativeArtifact, value: string) => void;
+  onRegenerate: (artifact: CreativeArtifact) => void;
+  onSelectVersion: (artifact: CreativeArtifact, id: string) => void;
 }) {
   const [shot, setShot] = useState(0);
+  const [showVersions, setShowVersions] = useState(false);
+  const selected = {
+    headline: creativeValue(project, "headline"),
+    body: creativeValue(project, "body"),
+    image: creativeValue(project, "image"),
+  };
+  const [drafts, setDrafts] = useState({
+    headline: selected.headline,
+    body: selected.body,
+  });
+  useEffect(() => {
+    setDrafts({ headline: selected.headline, body: selected.body });
+  }, [selected.headline, selected.body, project.id]);
+
   const actualFormat =
     !project.plan.reel && format === "reel" ? "feed" : format;
   const reel = actualFormat === "reel";
   const english = project.plan.language === "English";
   const coffee = project.id === "morrow-coffee";
-  const sceneTitles = [
-    "Your day.\nA little too fast.",
-    "A little pause.\nA little autumn.",
-    `Your next chapter.\nStarts at ${coffee ? "Morrow" : project.name}.`,
-  ];
-  const captions = english
-    ? [
-        "A busy day? Make a little room for yourself.",
-        "A small pause. A fresh seasonal favourite.",
-        `Discover something new with ${project.name}.`,
-      ]
-    : project.plan.language === "Arabic"
-      ? [
-          "يوم مزدحم؟ امنح نفسك لحظة هادئة.",
-          "خذ لحظة مع اختيارك المفضل لهذا الموسم.",
-          `اكتشف الجديد مع ${project.name}.`,
-        ]
-      : [
-          "دوشة، مشاوير، وزحمة طول اليوم؟",
-          "خدلك لحظة مع مشروبك الخريفي المفضل.",
-          `جديد الموسم مستنيك في ${project.name}.`,
-        ];
+  const style = IMAGE_STYLES.includes(selected.image as (typeof IMAGE_STYLES)[number])
+    ? selected.image
+    : IMAGE_STYLES[0];
+
+  const editRow = (
+    artifact: "headline" | "body",
+    label: string,
+    rows: number,
+  ) => (
+    <label className="dc-editor-field">
+      <span>{label}</span>
+      <textarea
+        rows={rows}
+        aria-label={label}
+        value={drafts[artifact]}
+        onChange={(event) =>
+          setDrafts((current) => ({
+            ...current,
+            [artifact]: event.target.value,
+          }))
+        }
+        onBlur={() => onEdit(artifact, drafts[artifact])}
+      />
+      <button onClick={() => onRegenerate(artifact)}>
+        Regenerate {artifact}
+      </button>
+    </label>
+  );
+
   return (
-    <section
-      className="dc-screen preview-screen"
-      aria-label="Advertisement preview"
-    >
+    <section className="dc-screen preview-screen" aria-label="Advertisement preview">
       <div className="dc-preview-area">
         <div className="dc-preview-heading">
           <span className="dc-kicker">
@@ -56,26 +143,22 @@ export function CampaignPreview({
           </span>
           <h2>See what your audience will see.</h2>
         </div>
-        <div className="dc-format" aria-label="Creative format">
-          {(
-            [
-              "feed",
-              "story",
-              ...(project.plan.reel ? ["reel"] : []),
-            ] as PreviewFormat[]
-          ).map((f) => (
-            <button
-              key={f}
-              aria-pressed={actualFormat === f}
-              onClick={() => setFormat(f)}
-            >
-              {f === "feed"
-                ? "Instagram feed"
-                : f === "story"
-                  ? "Story"
-                  : "Product reel"}
-            </button>
-          ))}
+        <div className="dc-format" role="group" aria-label="Creative format">
+          {(["feed", "story", ...(project.plan.reel ? ["reel"] : [])] as PreviewFormat[]).map(
+            (item) => (
+              <button
+                key={item}
+                aria-pressed={actualFormat === item}
+                onClick={() => setFormat(item)}
+              >
+                {item === "feed"
+                  ? "Instagram feed"
+                  : item === "story"
+                    ? "Story"
+                    : "Product reel"}
+              </button>
+            ),
+          )}
         </div>
         <div className="dc-social">
           <div className="dc-social-head">
@@ -87,19 +170,22 @@ export function CampaignPreview({
             <Ellipsis aria-hidden="true" />
           </div>
           <div
-            className={`dc-ad ${reel ? "dc-reel-art" : ""}`}
+            className={`dc-ad dc-ad-${style} ${reel ? "dc-reel-art" : ""}`}
+            dir="ltr"
             style={{ aspectRatio: actualFormat === "feed" ? "1" : "9 / 16" }}
           >
             <span className="dc-ad-brand">
-              {project.name.toUpperCase()} /{" "}
+              <bdi>{project.name.toUpperCase()}</bdi> /{" "}
               {coffee ? "COFFEE & COMPANY" : "YOUR NEXT CHAPTER"}
             </span>
             <div className="dc-ad-title">
               {reel
-                ? sceneTitles[shot]
-                : coffee
-                  ? "A little pause.\nA little autumn."
-                  : "Big ideas.\nMade for you."}
+                ? [
+                    "Your day.\nA little too fast.",
+                    "A little pause.\nA little autumn.",
+                    `Your next chapter.\nStarts at ${project.name}.`,
+                  ][shot]
+                : drafts.headline}
             </div>
             {coffee ? (
               <div
@@ -119,6 +205,7 @@ export function CampaignPreview({
             ) : (
               <div
                 className="brand-creative"
+                role="img"
                 aria-label={`${project.name} illustrative brand graphic`}
               >
                 <div>{project.name.slice(0, 2).toUpperCase()}</div>
@@ -136,16 +223,16 @@ export function CampaignPreview({
           </div>
           <div
             className="dc-caption"
-            dir={english ? "ltr" : "rtl"}
+            dir={directionFor(project.plan.language)}
             lang={english ? "en" : "ar"}
           >
             {reel
-              ? captions[shot]
-              : english
-                ? `A little pause in a busy day. Discover the latest from ${project.name}.`
-                : project.plan.language === "Arabic"
-                  ? `وسط انشغالات اليوم، امنح نفسك لحظة مميزة مع ${project.name}.`
-                  : `وسط زحمة اليوم، خدلك لحظة بطعم الخريف ☕ جديد الموسم مستنيك في ${project.name}.`}
+              ? [
+                  "A busy day? Make a little room for yourself.",
+                  "A small pause. A fresh seasonal favourite.",
+                  `Discover something new with ${project.name}.`,
+                ][shot]
+              : drafts.body}
           </div>
         </div>
         {reel && (
@@ -153,11 +240,11 @@ export function CampaignPreview({
             <span>15s reel · three-scene storyboard</span>
             <div>
               {["0–5s · Hook", "5–10s · Product", "10–15s · Invite"].map(
-                (text, i) => (
+                (text, index) => (
                   <button
                     key={text}
-                    aria-pressed={shot === i}
-                    onClick={() => setShot(i)}
+                    aria-pressed={shot === index}
+                    onClick={() => setShot(index)}
                   >
                     {text}
                   </button>
@@ -175,10 +262,40 @@ export function CampaignPreview({
             : `${coffee ? "Autumn ritual" : "Brand campaign"} / ${actualFormat === "feed" ? "Feed" : "Story"}`}
         </h2>
         <p>
-          {reel
-            ? "Three scenes with a voiceover direction. Select a scene below to review it."
-            : "An illustrative creative direction for your campaign. Final assets will come from the connected generation service."}
+          Edit any field below and the preview updates as you type. Every save
+          creates a new version you can compare and switch back to.
         </p>
+        {editRow("headline", "Headline", 2)}
+        {editRow("body", "Caption", 3)}
+        <label className="dc-editor-field">
+          <span>Visual style</span>
+          <select
+            aria-label="Visual style"
+            value={style}
+            onChange={(event) => onEdit("image", event.target.value)}
+          >
+            {IMAGE_STYLES.map((item) => (
+              <option key={item} value={item}>
+                {item === "cup-autumn"
+                  ? "Autumn cup"
+                  : item === "cup-sunset"
+                    ? "Golden hour"
+                    : "Evening blue"}
+              </option>
+            ))}
+          </select>
+          <button onClick={() => onRegenerate("image")}>Regenerate visual</button>
+        </label>
+        <button
+          className="dc-secondary"
+          onClick={() => setShowVersions((value) => !value)}
+          aria-expanded={showVersions}
+        >
+          {showVersions ? "Hide versions" : "Compare versions"}
+        </button>
+        {showVersions && (
+          <VersionCompare project={project} onSelect={onSelectVersion} />
+        )}
         <dl>
           <dt>Placement</dt>
           <dd>
@@ -192,6 +309,10 @@ export function CampaignPreview({
           <dd>{project.plan.language}</dd>
           <dt>Version</dt>
           <dd>Current shared plan · v{project.plan.version}</dd>
+          <dt>Decision status</dt>
+          <dd>
+            <StatusBadge status={projectStatus(project)} />
+          </dd>
         </dl>
         <div className="dc-note">
           <strong>Connected to your plan</strong>
@@ -200,9 +321,7 @@ export function CampaignPreview({
         <button
           className="dc-secondary"
           onClick={() =>
-            discuss(
-              `Please revise the ${reel ? "product reel" : "visual concept"}: `,
-            )
+            discuss(`Please revise the ${reel ? "product reel" : "visual concept"}: `)
           }
         >
           Discuss creative changes

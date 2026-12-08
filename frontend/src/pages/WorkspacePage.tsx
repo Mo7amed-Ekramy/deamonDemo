@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   Link,
@@ -24,17 +24,47 @@ import {
   PanelLeftOpen,
   PanelRight,
   ChevronDown,
+  Inbox,
+  RotateCcw,
+  BarChart3,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { ThemeToggle } from "../components/ui";
+import { ThemeToggle, StatusBadge } from "../components/ui";
 import { WorkspaceSidebar } from "../components/WorkspaceSidebar";
+import { CampaignMapFrame } from "../components/CampaignMapFrame";
 import { CampaignPreview } from "../components/CampaignPreview";
 import type { PreviewFormat } from "../components/CampaignPreview";
+import { ProgressBar } from "../components/ProgressBar";
+import { ApprovalsInbox } from "../components/ApprovalsInbox";
+import { TryItChecklist } from "../components/TryItChecklist";
+import { TeamActivity } from "../components/TeamActivity";
+import { ResultsDashboard } from "../components/ResultsDashboard";
+import { quickActions } from "../components/quickActions";
+import type { QuickAction } from "../components/quickActions";
 import { useWorkspace } from "../state/WorkspaceProvider";
-import { applyDemoRequest, createProject, uid } from "../data/workspace";
+import { askAgent } from "../data/liveAgent";
+import type { LiveResult } from "../data/workspace";
+import {
+  applyDemoRequest,
+  applyLiveChanges,
+  applyLiveResult,
+  editCreative,
+  regenerateCreative,
+  selectCreativeVersion,
+  appendAgent,
+  applyBeat,
+  createProject,
+  isKickoff,
+  projectStatus,
+  recordChange,
+  startSequence,
+  uid,
+  waitingApprovals,
+  DEMO_BEATS,
+} from "../data/workspace";
 import type { OutputLanguage, Project } from "../data/workspace";
 
-type View = "chat" | "map" | "preview";
+type View = "chat" | "map" | "preview" | "approvals" | "results";
 const CampaignMap = lazy(() =>
   import("../components/CampaignMap").then((module) => ({
     default: module.CampaignMap,
@@ -79,6 +109,7 @@ function NewProjectDialog({
     <dialog
       ref={ref}
       className="project-dialog"
+      lang="en"
       onCancel={close}
       onClose={close}
       aria-labelledby="new-project-title"
@@ -144,11 +175,30 @@ function NewProjectDialog({
     </dialog>
   );
 }
-function AgentMessage({ children }: { children: React.ReactNode }) {
+function AgentMessage({
+  children,
+  actions,
+  onAction,
+}: {
+  children: React.ReactNode;
+  actions?: QuickAction[];
+  onAction?: (action: QuickAction) => void;
+}) {
   return (
     <div className="dc-agent">
       <span className="dc-avatar">d.</span>
-      <div>{children}</div>
+      <div>
+        {children}
+        {!!actions?.length && onAction && (
+          <div className="dc-quick-actions" aria-label="Quick actions">
+            {actions.map((action) => (
+              <button key={action.id} onClick={() => onAction(action)}>
+                {action.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -302,6 +352,7 @@ function OutputsDrawer({
     <dialog
       ref={ref}
       className="outputs-drawer"
+      lang="en"
       aria-label="Project outputs"
       onCancel={close}
       onClose={close}
@@ -311,11 +362,23 @@ function OutputsDrawer({
   );
 }
 export function WorkspacePage() {
-  const { data, update, updateProject, storageError } = useWorkspace();
+  const {
+    data,
+    update,
+    updateProject,
+    decide,
+    advanceStage,
+    completeStep: markChecklistStep,
+    publish,
+    resetDemo,
+    storageError,
+  } = useWorkspace();
   const { projectId } = useParams();
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
-  const view: View = ["map", "preview"].includes(search.get("view") || "")
+  const view: View = ["chat", "map", "preview", "approvals", "results"].includes(
+    search.get("view") || "",
+  )
     ? (search.get("view") as View)
     : "chat";
   const [node, setNode] = useState("");
@@ -326,6 +389,18 @@ export function WorkspacePage() {
   const [compactOutputs, setCompactOutputs] = useState(
     () => window.matchMedia("(max-width: 1100px)").matches,
   );
+  const [agentMode, setAgentMode] = useState<"auto" | "demo">(() => {
+    try {
+      return localStorage.getItem("daemon.agent.mode") === "demo"
+        ? "demo"
+        : "auto";
+    } catch {
+      return "auto";
+    }
+  });
+  const [liveAgent, setLiveAgent] = useState(false);
+  const [thinking, setThinking] = useState(false);
+  const [agentError, setAgentError] = useState("");
   const outputsToggle = useRef<HTMLButtonElement>(null);
   const project =
     data.projects.find((p) => p.id === (projectId || data.selectedProject)) ||
@@ -336,9 +411,15 @@ export function WorkspacePage() {
   const messagesRef = useRef<HTMLDivElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const mobileNavigation = useRef<HTMLDetailsElement>(null);
+  const timers = useRef<number[]>([]);
+  function clearTimers() {
+    timers.current.forEach((timer) => window.clearTimeout(timer));
+    timers.current = [];
+  }
   const setView = (value: View) => {
     if (value !== "chat") setOutputsOpen(false);
     setSearch(value === "chat" ? {} : { view: value });
+    if (value === "preview") markChecklistStep(project.id, "see-ad");
   };
   useEffect(() => {
     const media = window.matchMedia("(max-width: 1100px)");
@@ -346,6 +427,28 @@ export function WorkspacePage() {
     media.addEventListener("change", change);
     return () => media.removeEventListener("change", change);
   }, []);
+  useEffect(() => {
+    if (agentMode === "demo" || import.meta.env.VITE_LIVE_AGENT === "0") {
+      setLiveAgent(false);
+      return;
+    }
+    let cancelled = false;
+    const check = () =>
+      fetch("/api/health")
+        .then((response) => (response.ok ? response.json() : null))
+        .then((status: { live?: boolean } | null) => {
+          if (!cancelled) setLiveAgent(Boolean(status?.live));
+        })
+        .catch(() => {
+          if (!cancelled) setLiveAgent(false);
+        });
+    check();
+    const timer = window.setInterval(check, 10000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [agentMode]);
   const closeOutputs = () => {
     setOutputsOpen(false);
     requestAnimationFrame(() => outputsToggle.current?.focus());
@@ -355,10 +458,12 @@ export function WorkspacePage() {
       navigate("/app", { replace: true });
   }, [projectId, data.projects, navigate]);
   useEffect(() => {
+    clearTimers();
     setNode("");
     setFormat("feed");
     setOutputsOpen(false);
   }, [project.id]);
+  useEffect(() => clearTimers, []);
   useEffect(() => {
     const el = messagesRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -392,10 +497,115 @@ export function WorkspacePage() {
     else chooseProject(target.id);
     requestAnimationFrame(() => textarea.current?.focus());
   }
-  function send(text: string) {
+  async function send(text: string) {
     const value = text.trim().slice(0, 2000);
     if (!value) return;
-    updateProject(project.id, (p) => applyDemoRequest(p, value));
+    markChecklistStep(project.id, "goal");
+    const kickoff = project.stage === "brief" && isKickoff(value);
+    if (!liveAgent) {
+      if (kickoff) runSequence(value);
+      else updateProject(project.id, (p) => applyDemoRequest(p, value));
+      return;
+    }
+    setThinking(true);
+    setAgentError("");
+    try {
+      const history = chat.messages
+        .slice(-8)
+        .map((message) => ({ role: message.role, text: message.text }));
+      const result = await askAgent(project, value, history);
+      if (kickoff) runSequence(value, result);
+      else updateProject(project.id, (p) => applyLiveResult(p, chat.id, value, result));
+    } catch (error) {
+      setLiveAgent(false);
+      setAgentError(
+        error instanceof Error ? error.message : "Live agent unavailable",
+      );
+      if (kickoff) runSequence(value);
+      else updateProject(project.id, (p) => applyDemoRequest(p, value));
+    } finally {
+      setThinking(false);
+    }
+  }
+  function runSequence(text: string, result?: LiveResult) {
+    const projectId = project.id;
+    const chatId = chat.id;
+    clearTimers();
+    updateProject(projectId, (p) => startSequence(p, chatId, text));
+    DEMO_BEATS.forEach((_, index) => {
+      const final = index === DEMO_BEATS.length - 1;
+      timers.current.push(
+        window.setTimeout(() => {
+          updateProject(projectId, (p) =>
+            applyBeat(p, chatId, index, final ? result?.reply : undefined),
+          );
+          if (final && result?.changes.length)
+            updateProject(projectId, (p) => applyLiveChanges(p, result.changes));
+        }, (index + 1) * 2000),
+      );
+    });
+  }
+  function handleQuickAction(action: QuickAction) {
+    const projectId = project.id;
+    const chatId = chat.id;
+    if (action.id === "continue") {
+      const order = [
+        "brief",
+        "strategy",
+        "content",
+        "visuals",
+        "approval",
+        "published",
+      ] as const;
+      const next = order[Math.min(order.indexOf(project.stage) + 1, order.length - 2)];
+      if (next !== project.stage) advanceStage(projectId, next);
+      updateProject(projectId, (p) =>
+        appendAgent(p, chatId, "On it — continuing with the current direction."),
+      );
+      markChecklistStep(projectId, "goal");
+    } else if (action.id === "shorter") {
+      const shortCopy = "A little pause. A little autumn.";
+      const copy = project.approvals.find((item) => item.node === "copy");
+      updateProject(projectId, (p) => editCreative(p, "headline", shortCopy));
+      if (copy) decide(projectId, copy.id, "edit", shortCopy);
+      else
+        updateProject(projectId, (p) =>
+          recordChange(p, chatId, "copy", "Ad copy shortened"),
+        );
+      updateProject(projectId, (p) =>
+        appendAgent(
+          p,
+          chatId,
+          `Tighter version: “${shortCopy}”. The copy in the map and preview is updated.`,
+        ),
+      );
+    } else if (action.id === "tone") {
+      send(action.message);
+    } else {
+      updateProject(projectId, (p) => regenerateCreative(p, "image"));
+      updateProject(projectId, (p) =>
+        recordChange(p, chatId, "visual", "Visual concept refreshed"),
+      );
+      updateProject(projectId, (p) =>
+        appendAgent(
+          p,
+          chatId,
+          "New visual direction prepared. Open the ad preview to see it.",
+        ),
+      );
+    }
+  }
+  function approveAll() {
+    const waiting = waitingApprovals(project);
+    waiting.forEach((item) => decide(project.id, item.id, "approve"));
+    if (!waiting.length && project.approvals.some((item) => item.status === "approved"))
+      markChecklistStep(project.id, "approve");
+  }
+  function resetWorkspace() {
+    clearTimers();
+    resetDemo();
+    setNode("");
+    setView("chat");
   }
   function discuss(text: string) {
     updateProject(project.id, (p) => ({
@@ -428,15 +638,13 @@ export function WorkspacePage() {
       </select>
     </label>
   );
-  const status =
-    project.plan.approvedVersion === project.plan.version
-      ? "Approved · demo"
-      : project.plan.approvedVersion
-        ? "Changes need review"
-        : "Awaiting approval";
+  const status = projectStatus(project);
+  const approvalCount = waitingApprovals(project).length;
   return (
     <div
       id="daemon-concept"
+      dir="ltr"
+      lang="en"
       className={`local-workspace ${view === "chat" ? "chat-focused" : view === "map" ? "canvas-focused" : ""} ${sidebarOpen ? "" : "sidebar-collapsed"}`}
     >
       <a className="skip-link" href="#main-content">
@@ -485,6 +693,22 @@ export function WorkspacePage() {
               )}
             </div>
             <div className="workspace-header-actions">
+              {data.accountType === "agency" && data.projects.length > 1 && (
+                <label className="dc-client-switcher">
+                  <span className="sr-only">Switch client</span>
+                  <select
+                    aria-label="Switch client"
+                    value={project.id}
+                    onChange={(event) => chooseProject(event.target.value)}
+                  >
+                    {data.projects.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {view !== "chat" && (
                 <label>
                   <span className="sr-only">Output language</span>
@@ -501,23 +725,68 @@ export function WorkspacePage() {
                   </select>
                 </label>
               )}
+              <button
+                className={`dc-agent-mode ${liveAgent ? "is-live" : ""}`}
+                title="Switch between the live AI agent and the scripted demo"
+                aria-label={
+                  liveAgent ? "Switch to demo agent" : "Switch to live AI agent"
+                }
+                onClick={() => {
+                  const next = agentMode === "demo" ? "auto" : "demo";
+                  try {
+                    localStorage.setItem("daemon.agent.mode", next);
+                  } catch {
+                    /* The toggle still works for this session. */
+                  }
+                  setAgentMode(next);
+                }}
+              >
+                {liveAgent ? "LIVE AI" : "DEMO DATA"}
+              </button>
+              <button
+                className="dc-reset"
+                onClick={resetWorkspace}
+                aria-label="Reset demo"
+                title="Reset demo"
+              >
+                <RotateCcw size={15} />
+              </button>
               <ThemeToggle />
               <Link to="/" aria-label="Back to home">
                 Home <ArrowUpRight />
               </Link>
             </div>
           </header>
+          <ProgressBar stage={project.stage} />
           <div className="dc-toolbar">
             <nav aria-label="Campaign views">
               {(
                 [
-                  { key: "chat", label: "Chat", Icon: MessageSquare },
-                  { key: "map", label: "Campaign map", Icon: Workflow },
-                  { key: "preview", label: "Ad preview", Icon: Eye },
+                  { key: "chat", label: "Chat", Icon: MessageSquare, count: 0 },
+                  { key: "map", label: "Campaign map", Icon: Workflow, count: 0 },
+                  { key: "preview", label: "Ad preview", Icon: Eye, count: 0 },
+                  {
+                    key: "approvals",
+                    label: "Approvals",
+                    Icon: Inbox,
+                    count: approvalCount,
+                  },
+                  {
+                    key: "results",
+                    label: "Results",
+                    Icon: BarChart3,
+                    count: 0,
+                  },
                 ] as const
-              ).map(({ key, label, Icon }) => (
+              ).map(({ key, label, Icon, count }) => (
                 <button
                   key={key}
+                  disabled={key === "results" && project.stage !== "published"}
+                  title={
+                    key === "results" && project.stage !== "published"
+                      ? "Unlocks after publishing"
+                      : undefined
+                  }
                   aria-pressed={view === key}
                   onClick={() => {
                     if (key === "map") setNode("");
@@ -526,6 +795,7 @@ export function WorkspacePage() {
                 >
                   <Icon />
                   {label}
+                  {count > 0 && <span className="dc-tab-count">{count}</span>}
                 </button>
               ))}
             </nav>
@@ -546,7 +816,7 @@ export function WorkspacePage() {
                 </span>
               </button>
             ) : (
-              <span className="dc-status">{status}</span>
+              <StatusBadge status={status} />
             )}
           </div>
           <details className="workspace-mobile-controls" ref={mobileNavigation}>
@@ -609,6 +879,14 @@ export function WorkspacePage() {
               aria-label="Project conversation"
             >
               <div className="dc-conversation">
+                <TryItChecklist
+                  project={project}
+                  onOpen={(target) => setView(target)}
+                  onDismiss={() => {}}
+                />
+                {project.activity.some((step) => step.state !== "pending") && (
+                  <TeamActivity steps={project.activity} />
+                )}
                 <div
                   className="dc-messages"
                   ref={messagesRef}
@@ -621,7 +899,13 @@ export function WorkspacePage() {
                         two-week Instagram campaign, with Egyptian Arabic
                         captions.
                       </div>
-                      <AgentMessage>
+                      <AgentMessage
+                        actions={quickActions(
+                          project.plan.language,
+                          "captions and visual concepts are ready for review",
+                        )}
+                        onAction={handleQuickAction}
+                      >
                         <p>
                           I’ve put together a warm, local direction for the
                           autumn launch. The plan, captions and visual concepts
@@ -646,7 +930,13 @@ export function WorkspacePage() {
                       <div className="dc-user">
                         Let’s review the creative direction for this project.
                       </div>
-                      <AgentMessage>
+                      <AgentMessage
+                        actions={quickActions(
+                          project.plan.language,
+                          "visual creative direction",
+                        )}
+                        onAction={handleQuickAction}
+                      >
                         <p>
                           Let’s refine {project.name}’s creative direction. What
                           would you like to change?
@@ -655,7 +945,10 @@ export function WorkspacePage() {
                     </>
                   )}
                   {!chat.seed && !chat.messages.length && (
-                    <AgentMessage>
+                    <AgentMessage
+                      actions={quickActions(project.plan.language, "campaign plan")}
+                      onAction={handleQuickAction}
+                    >
                       <h2>What shall we work on next?</h2>
                       <p>
                         Continue working on {project.name}’s campaign. Your plan
@@ -675,7 +968,11 @@ export function WorkspacePage() {
                         {m.text}
                       </div>
                     ) : (
-                      <AgentMessage key={m.id}>
+                      <AgentMessage
+                        key={m.id}
+                        actions={quickActions(project.plan.language, m.text)}
+                        onAction={handleQuickAction}
+                      >
                         <p dir="auto">{m.text}</p>
                         {m.changed && (
                           <button
@@ -758,7 +1055,18 @@ export function WorkspacePage() {
                     }}
                   />
                   <div>
-                    <span>Demo agent · {project.plan.language}</span>
+                    <span>
+                      {thinking
+                        ? "Agent is thinking…"
+                        : liveAgent
+                          ? `Live agent · ${project.plan.language}`
+                          : `Demo agent · ${project.plan.language}`}
+                    </span>
+                    {agentError && (
+                      <span role="alert" className="dc-agent-error">
+                        {agentError} · using demo agent
+                      </span>
+                    )}
                     <button
                       type="submit"
                       className="dc-send"
@@ -786,13 +1094,7 @@ export function WorkspacePage() {
             </section>
           )}
           {view === "map" && (
-            <Suspense
-              fallback={
-                <section className="canvas-loading" role="status">
-                  Opening your campaign workspace…
-                </section>
-              }
-            >
+            <CampaignMapFrame reel={project.plan.reel}>
               <CampaignMap
                 key={project.id}
                 project={project}
@@ -801,18 +1103,25 @@ export function WorkspacePage() {
                 preview={preview}
                 discuss={discuss}
                 source={chooseChat}
-                approve={(approved) =>
-                  updateProject(project.id, (p) => ({
-                    ...p,
-                    plan: {
-                      ...p.plan,
-                      approvedVersion: approved ? p.plan.version : 0,
-                    },
-                  }))
+                approve={approveAll}
+                decide={(itemId, decision, text) =>
+                  decide(project.id, itemId, decision, text)
                 }
               />
-            </Suspense>
+            </CampaignMapFrame>
           )}
+          {view === "approvals" && (
+            <ApprovalsInbox
+              project={project}
+              onDecide={(itemId, decision, text) =>
+                decide(project.id, itemId, decision, text)
+              }
+              onOpenNode={openMap}
+              onPublish={() => publish(project.id)}
+              onOpenResults={() => setView("results")}
+            />
+          )}
+          {view === "results" && <ResultsDashboard project={project} />}
           {view === "preview" && (
             <CampaignPreview
               project={project}
@@ -820,6 +1129,28 @@ export function WorkspacePage() {
               setFormat={setFormat}
               discuss={discuss}
               openMap={() => openMap("overview")}
+              onEdit={(artifact, value) =>
+                updateProject(project.id, (p) =>
+                  editCreative(p, artifact, value),
+                )
+              }
+              onRegenerate={(artifact) => {
+                updateProject(project.id, (p) =>
+                  regenerateCreative(p, artifact),
+                );
+                updateProject(project.id, (p) =>
+                  appendAgent(
+                    p,
+                    chat.id,
+                    `I generated another version of the ${artifact}. Open Compare versions to choose one.`,
+                  ),
+                );
+              }}
+              onSelectVersion={(artifact, id) =>
+                updateProject(project.id, (p) =>
+                  selectCreativeVersion(p, artifact, id),
+                )
+              }
             />
           )}
           {view !== "chat" && (

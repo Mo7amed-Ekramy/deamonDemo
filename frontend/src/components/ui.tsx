@@ -3,6 +3,8 @@ import { flushSync } from "react-dom";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Moon, Sun } from "lucide-react";
+import { STATUS_LABELS } from "../data/workspace";
+import type { ItemStatus } from "../data/workspace";
 
 type ThemeOrigin = { x: number; y: number };
 const ThemeContext = createContext<{
@@ -146,6 +148,22 @@ export function Logo({
 }
 export function Arrow() {
   return <ArrowUpRight size={16} aria-hidden="true" />;
+}
+export function Skeleton() {
+  return <span className="workspace-skeleton" aria-hidden="true" />;
+}
+export function StatusBadge({
+  status,
+  label,
+}: {
+  status: ItemStatus;
+  label?: string;
+}) {
+  return (
+    <span className={`dc-status-badge status-${status}`}>
+      {label ?? STATUS_LABELS[status]}
+    </span>
+  );
 }
 export function DemoNotice() {
   return (

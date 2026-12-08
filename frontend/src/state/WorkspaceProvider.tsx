@@ -1,13 +1,35 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import type { WorkspaceData, Project } from "../data/workspace";
-import { readWorkspace, STORAGE_KEY } from "../data/workspace";
+import type {
+  WorkspaceData,
+  Project,
+  CampaignStage,
+  ApprovalDecision,
+} from "../data/workspace";
+import {
+  readWorkspace,
+  initialWorkspace,
+  decideApproval,
+  completeStep as markStep,
+  publishCampaign,
+  STORAGE_KEY,
+} from "../data/workspace";
 
 interface WorkspaceContextValue {
   data: WorkspaceData;
   storageError: boolean;
   update: (updater: (data: WorkspaceData) => WorkspaceData) => void;
   updateProject: (id: string, updater: (project: Project) => Project) => void;
+  decide: (
+    projectId: string,
+    itemId: string,
+    decision: ApprovalDecision,
+    text?: string,
+  ) => void;
+  advanceStage: (projectId: string, stage: CampaignStage) => void;
+  completeStep: (projectId: string, step: string) => void;
+  publish: (projectId: string) => void;
+  resetDemo: () => void;
 }
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
@@ -56,9 +78,44 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       ...d,
       projects: d.projects.map((p) => (p.id === id ? updater(p) : p)),
     }));
+  const decide = (
+    projectId: string,
+    itemId: string,
+    decision: ApprovalDecision,
+    text?: string,
+  ) => updateProject(projectId, (p) => decideApproval(p, itemId, decision, text));
+  const advanceStage = (projectId: string, stage: CampaignStage) =>
+    updateProject(projectId, (p) => ({ ...p, stage }));
+  const completeStep = (projectId: string, step: string) =>
+    updateProject(projectId, (p) => markStep(p, step));
+  const publish = (projectId: string) =>
+    updateProject(projectId, (p) => publishCampaign(p));
+  const resetDemo = () => {
+    try {
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith("daemon.canvas.v1:"))
+        .forEach((key) => localStorage.removeItem(key));
+      Object.keys(sessionStorage)
+        .filter((key) => key.startsWith("daemon.checklist.dismissed:"))
+        .forEach((key) => sessionStorage.removeItem(key));
+    } catch {
+      /* Reset still works in memory when storage is unavailable. */
+    }
+    setData(initialWorkspace());
+  };
   return (
     <WorkspaceContext.Provider
-      value={{ data, storageError, update: setData, updateProject }}
+      value={{
+        data,
+        storageError,
+        update: setData,
+        updateProject,
+        decide,
+        advanceStage,
+        completeStep,
+        publish,
+        resetDemo,
+      }}
     >
       {children}
     </WorkspaceContext.Provider>

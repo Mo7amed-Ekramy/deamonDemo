@@ -1,7 +1,14 @@
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { CampaignCanvas } from "./CampaignCanvas";
-import type { Project } from "../data/workspace";
-import { money } from "../data/workspace";
+import type { ApprovalDecision, Project } from "../data/workspace";
+import {
+  creativeValue,
+  directionFor,
+  money,
+  projectStatus,
+} from "../data/workspace";
+import { StatusBadge } from "./ui";
 import type { PreviewFormat } from "./CampaignPreview";
 
 export function CampaignMap({
@@ -11,6 +18,7 @@ export function CampaignMap({
   preview,
   discuss,
   approve,
+  decide,
   source,
 }: {
   project: Project;
@@ -18,13 +26,19 @@ export function CampaignMap({
   setNode: (node: string) => void;
   preview: (format: PreviewFormat) => void;
   discuss: (text: string) => void;
-  approve: (approved: boolean) => void;
+  approve: () => void;
+  decide: (id: string, decision: ApprovalDecision, text?: string) => void;
   source: (id: string) => void;
 }) {
   const p = project.plan,
     last = p.changes.at(-1),
-    approved = p.approvedVersion === p.version;
+    approved = projectStatus(project) === "approved";
   const selected = node === "reel" && !p.reel ? "overview" : node;
+  const item = project.approvals.find((approval) => approval.node === selected);
+  const [draft, setDraft] = useState(item?.description ?? "");
+  useEffect(() => {
+    setDraft(item?.description ?? "");
+  }, [item?.id, item?.description]);
   const titles: Record<string, string> = {
     overview: project.campaign,
     strategy:
@@ -38,10 +52,7 @@ export function CampaignMap({
     learning: "Results & learning",
   };
   return (
-    <section
-      className="dc-screen map-screen canvas-map"
-      aria-label="Shared campaign map"
-    >
+    <>
       <CampaignCanvas
         project={project}
         selected={node ? selected : ""}
@@ -51,6 +62,7 @@ export function CampaignMap({
         <aside
           className="dc-inspector canvas-inspector"
           aria-label="Selected campaign details"
+          tabIndex={0}
         >
           <button
             className="canvas-inspector-close"
@@ -91,28 +103,13 @@ export function CampaignMap({
             )}
             {selected === "copy" && (
               <div
-                dir={p.language === "English" ? "ltr" : "rtl"}
+                dir={directionFor(p.language)}
                 lang={p.language === "English" ? "en" : "ar"}
               >
-                {(p.language === "English"
-                  ? [
-                      "A little pause in a busy day.",
-                      `Your next favourite is waiting at ${project.name}.`,
-                      "Make room for something new this season.",
-                    ]
-                  : p.language === "Arabic"
-                    ? [
-                        "وسط انشغالات اليوم، امنح نفسك لحظة هادئة.",
-                        `اختيارك المفضل ينتظرك في ${project.name}.`,
-                        "اكتشف جديد الموسم معنا.",
-                      ]
-                    : [
-                        "وسط زحمة اليوم، خدلك لحظة بطعم الخريف.",
-                        `جديد الموسم مستنيك في ${project.name}.`,
-                        "قهوة، صحبة، ومزاج خريفي. ناقصك إيه تاني؟",
-                      ]
-                ).map((t) => (
-                  <p key={t}>{t}</p>
+                {(["headline", "body"] as const).map((artifact) => (
+                  <p key={artifact}>
+                    {creativeValue(project, artifact).replace(/\n/g, " ")}
+                  </p>
                 ))}
               </div>
             )}
@@ -121,6 +118,7 @@ export function CampaignMap({
                 <p>
                   Explore the visual direction in a feed post or story format.
                 </p>
+                <p>Selected style: {creativeValue(project, "image")}</p>
                 <button
                   className="dc-secondary"
                   onClick={() => preview("feed")}
@@ -195,29 +193,48 @@ export function CampaignMap({
             </div>
           </div>
           <div className="dc-approval" aria-live="polite">
-            {approved ? (
-              <>
-                <div className="connection-state">
-                  <span>YOUR NEXT STEP</span>
-                  <strong>Connect your ad account</strong>
-                  <p>
-                    Plan v{p.version} is approved. Account connections and
-                    publishing will be available when the backend is connected.
-                    No ads have been published.
-                  </p>
+            <div className="dc-approval-status">
+              <span>Decision status</span>
+              <StatusBadge status={projectStatus(project)} />
+            </div>
+            {item && (
+              <div className="dc-card-decision">
+                <label className="sr-only" htmlFor={`card-approval-${item.id}`}>
+                  Edit {item.title}
+                </label>
+                <textarea
+                  id={`card-approval-${item.id}`}
+                  rows={2}
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                />
+                <div>
+                  <button
+                    className="dc-primary"
+                    onClick={() => decide(item.id, "approve")}
+                  >
+                    Approve this item
+                  </button>
+                  <button onClick={() => decide(item.id, "edit", draft)}>
+                    Save edit
+                  </button>
+                  <button onClick={() => decide(item.id, "reject")}>
+                    Reject
+                  </button>
                 </div>
-                <button className="dc-secondary" onClick={() => approve(false)}>
-                  Return plan to draft
-                </button>
-              </>
+                <StatusBadge status={item.status} />
+              </div>
+            )}
+            {approved ? (
+              <p>Every item is approved. Open the approvals inbox to publish.</p>
             ) : (
               <>
                 <p>
                   Review version {p.version} with its outputs, schedule and
                   spend limit.
                 </p>
-                <button className="dc-primary" onClick={() => approve(true)}>
-                  Approve plan v{p.version}
+                <button className="dc-primary" onClick={approve}>
+                  Approve all waiting items
                 </button>
                 <button
                   className="dc-secondary"
@@ -234,6 +251,6 @@ export function CampaignMap({
           </div>
         </aside>
       )}
-    </section>
+    </>
   );
 }

@@ -1339,11 +1339,17 @@
   --dc-muted: #b4a6a9;
   --dc-red: #ed3547;
   --dc-soft: #391d23;
-  font:
-    14px/1.5 "Segoe UI",
-    Arial,
-    sans-serif;
+  --dc-status-draft: #9a9193;
+  --dc-status-review: #dca447;
+  --dc-status-approved: #55b47c;
+  --dc-status-published: #6ba7e8;
+  --dc-font-latin: "Segoe UI", Arial, sans-serif;
+  --dc-font-arabic: Tahoma, var(--dc-font-latin);
+  font: 14px/1.5 var(--dc-font-latin);
   color: var(--dc-text);
+}
+#daemon-concept :lang(ar) {
+  font-family: var(--dc-font-arabic);
 }
 #daemon-concept * {
   box-sizing: border-box;
@@ -1386,7 +1392,7 @@
 #daemon-concept button {
   border: 0;
   background: none;
-  text-align: left;
+  text-align: start;
 }
 #daemon-concept svg {
   width: 17px;
@@ -1405,7 +1411,7 @@
 #daemon-concept .dc-nav {
   padding: 25px 14px 18px;
   background: var(--dc-panel);
-  border-right: 1px solid var(--dc-border);
+  border-inline-end: 1px solid var(--dc-border);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1684,7 +1690,7 @@
 #daemon-concept .dc-inspector,
 #daemon-concept .dc-preview-detail {
   padding: 24px 16px;
-  border-left: 1px solid var(--dc-border);
+  border-inline-start: 1px solid var(--dc-border);
   background: var(--dc-panel);
   min-width: 0;
 }
@@ -2399,7 +2405,7 @@
   #daemon-concept .dc-artifacts,
   #daemon-concept .dc-inspector,
   #daemon-concept .dc-preview-detail {
-    border-left: 0;
+    border-inline-start: 0;
     border-top: 1px solid var(--dc-border);
   }
   #daemon-concept .dc-header {

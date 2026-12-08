@@ -10,5 +10,5 @@ playwright-report/
 tmp/
 .agent/
 Docs/
-
+.env.local
 demo-video/
