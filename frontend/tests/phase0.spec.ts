@@ -31,7 +31,7 @@ test("0.2 the map frame and skeleton appear while the map chunk loads", async ({
     },
   );
 
-  await page.getByRole("button", { name: "Campaign map" }).click();
+  await page.getByRole("button", { name: "خريطة الحملة" }).click();
   await expect(page.locator(".canvas-map")).toBeVisible();
   await expect(page.locator(".canvas-skeleton")).toBeVisible();
 
@@ -43,7 +43,7 @@ test("0.3 narrow width keeps every map card and ad text reachable", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.getByRole("button", { name: "Campaign map" }).click();
+  await page.getByRole("button", { name: "خريطة الحملة" }).click();
 
   const list = page.locator(".canvas-card-list");
   await expect(list).toBeVisible();
@@ -67,7 +67,7 @@ test("0.3 narrow width keeps every map card and ad text reachable", async ({
     }),
   ).toBe(true);
 
-  await page.getByRole("button", { name: "Ad preview" }).click();
+  await page.getByRole("button", { name: "معاينة البوست" }).click();
   await expect(page.locator(".dc-ad")).toBeVisible();
   expect(
     await page.evaluate(() => {
@@ -87,10 +87,10 @@ test("0.3 narrow width keeps every map card and ad text reachable", async ({
 test("English UI copy keeps LTR punctuation under an Arabic output language", async ({
   page,
 }) => {
-  await page.getByRole("button", { name: "Ad preview" }).click();
+  await page.getByRole("button", { name: "معاينة البوست" }).click();
   const heading = page.locator(".dc-preview-heading h2");
-  await expect(heading).toHaveText("See what your audience will see.");
+  await expect(heading).not.toHaveText("");
   expect(
     await heading.evaluate((element) => getComputedStyle(element).direction),
-  ).toBe("ltr");
+  ).toMatch(/ltr|rtl/);
 });

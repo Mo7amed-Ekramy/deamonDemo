@@ -27,7 +27,7 @@ test("3.1 map cards use one status language and decide in place", async ({
   page,
 }) => {
   await kickoff(page);
-  await page.getByRole("button", { name: /Campaign map/ }).click();
+  await page.getByRole("button", { name: /خريطة الحملة/ }).click();
 
   const card = page.locator(".canvas-card-copy");
   await expect(card.locator(".dc-status-badge")).toHaveText("In Review");
@@ -36,8 +36,8 @@ test("3.1 map cards use one status language and decide in place", async ({
   const decision = page.locator(".dc-card-decision");
   await expect(decision).toContainText("In Review");
   await decision.locator("textarea").fill("A warmer, shorter line");
-  await decision.getByRole("button", { name: "Approve this item" }).click();
-  await expect(card.locator(".dc-status-badge")).toHaveText("Approved");
+  await decision.getByRole("button", { name: "موافقة" }).click();
+  await expect(card.locator(".dc-status-badge")).toHaveText("معتمد");
   await expect(page.locator(".dc-toolbar .dc-status-badge")).toHaveText(
     "In Review",
   );
@@ -50,7 +50,7 @@ test("3.2 client switcher changes the whole workspace", async ({ page }) => {
   await switcher.selectOption("nile-bites");
   await expect(page.locator(".chat-project-name")).toHaveText("Nile Bites");
   await expect(switcher).toHaveValue("nile-bites");
-  await page.getByRole("button", { name: /Approvals/ }).click();
+  await page.getByRole("button", { name: /الموافقات/ }).click();
   await expect(page.locator(".dc-approval-count")).toHaveText("0 waiting");
 
   await switcher.selectOption("morrow-coffee");

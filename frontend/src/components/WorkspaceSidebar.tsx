@@ -29,6 +29,18 @@ export function WorkspaceSidebar({
   collapse: () => void;
 }) {
   const { data } = useWorkspace();
+  // Business-first: folders are the owner's own brands, with no
+  // account-type switcher. The profile name comes from the
+  // workspace when one is set, otherwise from the current brand.
+  const workspaceName = (data as { displayName?: unknown }).displayName;
+  const displayName =
+    typeof workspaceName === "string" &&
+    workspaceName.trim() &&
+    workspaceName.trim() !== "North Studio"
+      ? workspaceName.trim()
+      : project.name;
+  const avatarInitial =
+    displayName.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? "D";
   const [folder, setFolder] = useState({
     projectId: project.id,
     openId: project.id,
@@ -52,7 +64,7 @@ export function WorkspaceSidebar({
         <button
           className="sidebar-collapse"
           onClick={collapse}
-          aria-label="Hide project sidebar"
+          aria-label="Hide brand sidebar"
           aria-expanded="true"
           aria-controls="workspace-sidebar"
           title="Collapse sidebar"
@@ -60,14 +72,19 @@ export function WorkspaceSidebar({
           <PanelLeftClose />
         </button>
       </div>
-      <section className="sidebar-project-section" aria-label="Projects">
+      <section className="sidebar-project-section" aria-label="Your brands">
         <div className="sidebar-section-label">
-          <span>{data.accountType === "agency" ? "CLIENTS" : "PROJECTS"}</span>
+          <span>
+            YOUR BRANDS ·{" "}
+            <span dir="rtl" lang="ar">
+              برانداتك
+            </span>
+          </span>
           <button
             className="sidebar-add-project"
             onClick={newProject}
-            aria-label="New project"
-            title="Create a new project"
+            aria-label="New brand"
+            title="Add a new brand"
           >
             <Plus />
           </button>
@@ -85,7 +102,7 @@ export function WorkspaceSidebar({
                     className="sidebar-folder-toggle"
                     aria-expanded={expanded}
                     aria-controls={folderId}
-                    title={item.name}
+                    title={`${item.name} — brand folder`}
                     onClick={() =>
                       setFolder({
                         projectId: project.id,
@@ -113,7 +130,7 @@ export function WorkspaceSidebar({
                   </button>
                 </div>
                 <div id={folderId} hidden={!expanded}>
-                  <nav className="dc-chat-list" aria-label="Project conversations">
+                  <nav className="dc-chat-list" aria-label="Brand conversations">
                     {item.chats.map((c) => {
                       const current = active && view === "chat" && c.id === chatId;
                       return (
@@ -144,18 +161,15 @@ export function WorkspaceSidebar({
       </section>
       <div className="sidebar-profile">
         <span className="sidebar-avatar" aria-hidden="true">
-          {data.displayName
-            .split(" ")
-            .map((s) => s[0])
-            .slice(0, 2)
-            .join("")}
+          {avatarInitial}
         </span>
         <div className="sidebar-profile-info">
-          <strong title={data.displayName}>{data.displayName}</strong>
+          <strong title={displayName}>{displayName}</strong>
           <small>
-            {data.accountType === "agency"
-              ? "Agency workspace"
-              : "Business workspace"}
+            Business workspace ·{" "}
+            <span dir="rtl" lang="ar">
+              مساحة شغل البيزنس
+            </span>
           </small>
         </div>
         <ThemeToggle />

@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import {
-  SendHorizontal,
-  ShoppingBag,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+import { CalendarCheck, CircleCheck, SendHorizontal } from "lucide-react";
 
 /* ------------------------------------------------------------------ */
 /* Shared helpers                                                      */
@@ -41,32 +36,6 @@ function useInView<T extends Element>() {
   return [ref, inView] as const;
 }
 
-/** Counts from 0 to `target` once `run` turns true. */
-function useCountUp(target: number, run: boolean, duration = 1600) {
-  const reduced = usePrefersReducedMotion();
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    if (!run) {
-      setValue(0);
-      return;
-    }
-    if (reduced) {
-      setValue(target);
-      return;
-    }
-    let frame = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const p = Math.min((now - start) / duration, 1);
-      setValue(Math.round(target * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target, run, duration, reduced]);
-  return value;
-}
-
 /* ------------------------------------------------------------------ */
 /* Decorative animated backdrop                                        */
 /* ------------------------------------------------------------------ */
@@ -84,7 +53,10 @@ const PARTICLES = [
   [94, 5.8, 11, 3],
 ] as const;
 
-/* Simple social glyphs (24×24, white on a coloured tile) */
+/*
+ * The only launch channels are Facebook and Instagram, so those are the
+ * only channel glyphs anywhere on the landing page.
+ */
 const W = "#fff";
 export const SOCIAL: {
   name: string;
@@ -117,88 +89,6 @@ export const SOCIAL: {
       />
     ),
     pos: [60, 37, 52, 1.5, 10],
-  },
-  {
-    name: "youtube",
-    label: "YouTube",
-    bg: "#ff0033",
-    glyph: <path fill={W} d="M9.5 7.5v9l7.5-4.5z" />,
-    pos: [1, 80, 50, 2, 8],
-  },
-  {
-    name: "tiktok",
-    label: "TikTok",
-    bg: "#111",
-    glyph: (
-      <path
-        fill={W}
-        d="M14 4h2.6c.2 1.7 1.4 3 3.2 3.2v2.6c-1.2 0-2.3-.4-3.2-1v5.7a5 5 0 1 1-5-5h.4v2.7h-.4a2.3 2.3 0 1 0 2.4 2.3z"
-      />
-    ),
-    pos: [74, 96.6, 42, 1.5, -8],
-  },
-  {
-    name: "whatsapp",
-    label: "WhatsApp",
-    bg: "#25d366",
-    glyph: (
-      <>
-        <path d="M12 4a8 8 0 0 0-6.9 12L4 20l4.1-1.1A8 8 0 1 0 12 4z" fill="none" stroke={W} strokeWidth="1.8" />
-        <path
-          fill={W}
-          d="M9.5 8.8c.2-.4.5-.4.7-.4h.5c.2 0 .4.1.5.4l.6 1.4c.1.2 0 .4-.1.6l-.4.5c-.1.1-.1.3 0 .5.5.9 1.3 1.6 2.2 2.1.2.1.4.1.5 0l.5-.6c.2-.2.4-.2.6-.1l1.4.7c.2.1.3.3.3.5v.4c0 .3-.2.6-.5.8-.6.4-1.4.5-2.1.2-2-.8-3.6-2.3-4.5-4.3-.3-.7-.3-1.6.3-2.2z"
-        />
-      </>
-    ),
-    pos: [46, 0.6, 44, 2, 12],
-  },
-  {
-    name: "linkedin",
-    label: "LinkedIn",
-    bg: "#0a66c2",
-    glyph: (
-      <path
-        d="M7.5 10.5v7M7.5 6.8v.1M11.5 17.5v-4a2.5 2.5 0 0 1 5 0v4M11.5 10.5v7"
-        fill="none"
-        stroke={W}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-    ),
-    pos: [4, 15, 40, 2.5, -6],
-  },
-  {
-    name: "x",
-    label: "X",
-    bg: "#2a2a2a",
-    glyph: (
-      <path d="M6 6l12 12M18 6L6 18" stroke={W} strokeWidth="2.4" strokeLinecap="round" />
-    ),
-    pos: [92, 24, 40, 2.5, 6],
-  },
-  {
-    name: "heart",
-    label: "Likes",
-    bg: "#ff3b5c",
-    glyph: (
-      <path
-        fill={W}
-        d="M12 19s-7-4.4-7-9.3A3.8 3.8 0 0 1 12 7.6a3.8 3.8 0 0 1 7 2.1C19 14.6 12 19 12 19z"
-      />
-    ),
-    pos: [34, 43, 38, 1.5, -14],
-  },
-  {
-    name: "like",
-    label: "Reactions",
-    bg: "#4c8dff",
-    glyph: (
-      <path
-        fill={W}
-        d="M8 10.5h-2.5v8H8zM9.5 18.5h6.6c.8 0 1.4-.5 1.6-1.3l1.2-4.9c.2-.9-.5-1.8-1.5-1.8h-3.6l.6-3c.1-.8-.5-1.5-1.3-1.5L9.5 10z"
-      />
-    ),
-    pos: [40, 97, 40, 2, 10],
   },
 ];
 
@@ -289,56 +179,14 @@ export function TypedWords({ words }: { words: string[] }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Scripted chat demo: one message in, growth out                      */
+/* Scripted chat demo: the real flow — question, plan, approval        */
 /* ------------------------------------------------------------------ */
 
-const PROMPT = "I want more customers and more sales this month.";
+const PROMPT =
+  "I run a coffee shop in Cairo. Can you plan this month's posts?";
 
-/* Stages: 0 typing · 1 sent, Daemon typing · 2 sales result · 3 customers arriving */
+/* Stages: 0 typing · 1 sent, Daemon typing · 2 questions + plan · 3 approval */
 const FINAL_STAGE = 3;
-
-/** Counts up to 1,240, then keeps ticking up live while the card is shown. */
-function LiveCustomers({ run }: { run: boolean }) {
-  const reduced = usePrefersReducedMotion();
-  const base = useCountUp(1240, run, 1800);
-  const [extra, setExtra] = useState(0);
-  const [tick, setTick] = useState<{ id: number; inc: number } | null>(null);
-
-  useEffect(() => {
-    setExtra(0);
-    setTick(null);
-    if (!run || reduced) return;
-    let id = 0;
-    let timer = 0;
-    const step = () => {
-      const inc = 1 + Math.floor(Math.random() * 4);
-      id += 1;
-      setExtra((e) => e + inc);
-      setTick({ id, inc });
-      timer = window.setTimeout(step, 850 + Math.random() * 650);
-    };
-    timer = window.setTimeout(step, 2000);
-    return () => window.clearTimeout(timer);
-  }, [run, reduced]);
-
-  return (
-    <div className="dp-customers">
-      <div>
-        <span className="dp-customers-label">
-          <Users /> New customers
-        </span>
-        <strong key={tick?.id ?? 0} className="dp-customers-count">
-          +{(base + extra).toLocaleString("en-US")}
-        </strong>
-      </div>
-      {tick && (
-        <span key={tick.id} className="dp-tick">
-          <TrendingUp /> +{tick.inc}
-        </span>
-      )}
-    </div>
-  );
-}
 
 function useChatScript(active: boolean) {
   const reduced = usePrefersReducedMotion();
@@ -365,7 +213,7 @@ function useChatScript(active: boolean) {
         at(t, () => setTyped(i));
         t += 34 + (PROMPT[i - 1] === " " ? 25 : 0);
       }
-      [500, 1300, 1700].forEach((gap, i) => {
+      [500, 1300, 2200].forEach((gap, i) => {
         t += gap;
         at(t, () => setStage(i + 1));
       });
@@ -380,53 +228,26 @@ function useChatScript(active: boolean) {
   return { stage, typed };
 }
 
-const LINE =
-  "M0 72.8 C 24 71.5, 40 67.6, 62 68.9 S 104 62.4, 126 58.5 S 168 52, 190 42.9 S 232 32.5, 254 22.1 S 290 10.4, 312 6.5";
-
-function SalesChart() {
-  return (
-    <svg className="dp-chart" viewBox="0 0 320 81" aria-hidden="true">
-      <defs>
-        <linearGradient id="dp-chart-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {[20, 40, 60].map((y) => (
-        <line key={y} className="dp-chart-grid" x1="0" x2="320" y1={y} y2={y} />
-      ))}
-      <path
-        className="dp-chart-area"
-        d={`${LINE} L312 81 L0 81 Z`}
-        fill="url(#dp-chart-fill)"
-      />
-      <path
-        className="dp-chart-line"
-        d={LINE}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-        pathLength={1}
-      />
-      <circle className="dp-chart-halo" cx="312" cy="6.5" r="6" />
-      <circle className="dp-chart-dot" cx="312" cy="6.5" r="4.5" />
-    </svg>
-  );
-}
+const planRows: [string, string][] = [
+  ["Channels", "Facebook + Instagram"],
+  ["First, I need", "What you sell · who it's for · your goal"],
+  [
+    "Monthly ceiling",
+    "You set it — it includes ads, management, production and tax",
+  ],
+];
 
 export function HeroChat() {
   const [ref, inView] = useInView<HTMLDivElement>();
   const { stage, typed } = useChatScript(inView);
   const composing = stage === 0;
-  const sales = useCountUp(164, stage >= 2, 1800);
 
   return (
     <div
       ref={ref}
       className="dp-hero-chat"
       role="img"
-      aria-label="Animated example: a business owner sends Daemon one message asking for more customers and sales. Daemon replies with a sample result: weekend sales up 164% on a rising line chart, and a new-customer count climbing past 1,240."
+      aria-label="Animated sample flow: a business owner asks Daemon to plan this month's posts. Daemon asks what they sell, who it is for, their goal and their monthly ceiling, shows a sample decision card for Facebook and Instagram, and waits for the owner to approve each post. Ad launch needs a separate approval, and nothing publishes before that."
     >
       <div className="dp-chat-window" aria-hidden="true">
         <header className="dp-chat-head">
@@ -434,12 +255,12 @@ export function HeroChat() {
           <div className="dp-chat-title">
             <strong>Daemon</strong>
             <span>
-              <i className="dp-online" /> Your AI marketing team
+              <i className="dp-online" /> Plan in chat · approve first
             </span>
           </div>
           {stage >= 2 && (
             <span className="dp-live-chip dp-pop">
-              <i /> Campaign live
+              <i /> Plan to review
             </span>
           )}
         </header>
@@ -467,30 +288,60 @@ export function HeroChat() {
             <div className="dp-msg dp-msg-agent dp-pop">
               <span className="dp-agent-avatar">d.</span>
               <div className="dp-reply">
-                <p>Done. Your campaign is live, and it’s working. 🚀</p>
+                <p>
+                  Happy to. Before I plan anything, tell me what you sell,
+                  who it's for, your goal, and your monthly ceiling. Here is
+                  the shape of the plan — check my assumptions and edit
+                  anything:
+                </p>
                 <div className="dp-result">
                   <div className="dp-result-top">
                     <div>
-                      <span>Sales this month</span>
-                      <strong>
-                        +{sales}
-                        <small>%</small>
+                      <span>Sample decision card</span>
+                      <strong
+                        style={{
+                          fontSize: 19,
+                          letterSpacing: "-0.02em",
+                          color: "inherit",
+                        }}
+                      >
+                        This month, in plain sight
                       </strong>
                     </div>
                     <span className="dp-up-chip">
-                      <TrendingUp /> Growing
+                      <CircleCheck /> You approve first
                     </span>
                   </div>
-                  <SalesChart />
-                  <div className="dp-chart-axis">
-                    <span>Week 1</span>
-                    <span>Week 2</span>
-                    <span>Week 3</span>
-                    <span>Week 4</span>
-                  </div>
+                  <dl
+                    style={{
+                      display: "grid",
+                      gap: 8,
+                      margin: "12px 0 0",
+                      fontSize: 12,
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    {planRows.map(([label, value]) => (
+                      <div
+                        key={label}
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "118px 1fr",
+                          gap: 10,
+                        }}
+                      >
+                        <dt style={{ color: "var(--dp-muted)" }}>{label}</dt>
+                        <dd style={{ margin: 0, fontWeight: 600 }}>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
                   {stage >= 3 && (
                     <div className="dp-crowd dp-pop">
-                      <LiveCustomers run={stage >= 3} />
+                      <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5 }}>
+                        <strong>Next:</strong> approve each post when it's
+                        ready. Launching ads is a separate approval — nothing
+                        publishes or spends before you say so.
+                      </p>
                     </div>
                   )}
                 </div>
@@ -501,7 +352,7 @@ export function HeroChat() {
 
         <div className={`dp-composer ${composing ? "is-typing" : ""}`}>
           <span className={composing ? "" : "dp-placeholder"}>
-            {composing ? PROMPT.slice(0, typed) : "Ask Daemon for more…"}
+            {composing ? PROMPT.slice(0, typed) : "Tell Daemon about your business…"}
             {composing && <span className="dp-caret" />}
           </span>
           <span
@@ -516,26 +367,26 @@ export function HeroChat() {
         <>
           <div className="dp-float dp-float-order dp-pop" aria-hidden="true">
             <span className="dp-float-icon">
-              <ShoppingBag />
+              <CircleCheck />
             </span>
             <span>
-              New order
-              <small>Just now · Cairo</small>
+              Waiting for your approval
+              <small>Nothing publishes yet</small>
             </span>
           </div>
           <div className="dp-float dp-float-visitors dp-pop" aria-hidden="true">
             <span className="dp-float-icon">
-              <Users />
+              <CalendarCheck />
             </span>
             <span>
-              86 people visiting now
-              <small>From your new campaign</small>
+              Ad launch
+              <small>Separate approval, later</small>
             </span>
           </div>
         </>
       )}
       <span className="dp-art-sample" aria-hidden="true">
-        SAMPLE RESULTS · ILLUSTRATIVE
+        SAMPLE FLOW · ILLUSTRATIVE
       </span>
     </div>
   );

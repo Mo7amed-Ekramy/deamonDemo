@@ -7,7 +7,6 @@ import {
   Calendar,
   Check,
   ChevronDown,
-  Clapperboard,
   Compass,
   Eye,
   FileText,
@@ -39,7 +38,7 @@ const STEPS: { view: View; key: string; dur: number }[] = [
   { view: "chat", key: "reply", dur: 1500 },
   { view: "chat", key: "updated", dur: 1800 },
   { view: "map", key: "map", dur: 700 },
-  { view: "map", key: "reel", dur: 1300 },
+  { view: "map", key: "post", dur: 1300 },
   { view: "map", key: "select", dur: 2000 },
   { view: "preview", key: "scene0", dur: 1700 },
   { view: "preview", key: "scene1", dur: 1700 },
@@ -52,21 +51,22 @@ const at = (key: string) => STEPS.findIndex((s) => s.key === key);
 const TABS: { id: View; label: string; caption: string }[] = [
   { id: "chat", label: "Conversation", caption: "Ask for a change. The whole plan updates." },
   { id: "map", label: "Campaign map", caption: "Your whole campaign, connected on one map." },
-  { id: "preview", label: "Creative preview", caption: "See exactly what your audience will see." },
+  { id: "preview", label: "Post preview", caption: "See each post before you approve it." },
 ];
 
+/* Clearly labelled sample business — not a real client, and no promised results. */
 const BRIEF =
-  "We’re launching our autumn drinks in Cairo. Build a two-week Instagram campaign, with Egyptian Arabic captions.";
+  "Sample business: we’re launching our autumn drinks in Cairo. Plan posts for Facebook and Instagram, with Egyptian Arabic captions.";
 const FIRST_REPLY =
-  "I’ve put together a warm, local direction for the autumn launch. The plan, captions and visual concepts are ready for you to review.";
-const ASK = "Add a 15-second product reel with a voiceover.";
+  "Here’s a warm, local direction for the autumn launch. Check my assumptions on the decision card, then review each post before anything publishes.";
+const ASK = "Add a post about our autumn drinks for Instagram.";
 const REPLY =
-  "Product reel added. The shared plan, campaign map and outputs are updated across all project conversations.";
+  "Post added to the plan for your approval. Video would be extra work — priced and approved by you first — so I haven’t added one.";
 
 const SCENES = [
-  { time: "0–5s", text: "Start with the daily rush.", title: "Your day.\nA little too fast.", caption: "دوشة، مشاوير، وزحمة طول اليوم؟" },
-  { time: "5–10s", text: "Reveal the product.", title: "A little pause.\nA little autumn.", caption: "خدلك لحظة مع مشروبك الخريفي المفضل." },
-  { time: "10–15s", text: "Invite viewers to discover more.", title: "Your next chapter.\nStarts at Morrow.", caption: "جديد الموسم مستنيك في Morrow Coffee." },
+  { time: "Slide 1", text: "Start with the daily rush.", title: "Your day.\nA little too fast.", caption: "دوشة، مشاوير، وزحمة طول اليوم؟" },
+  { time: "Slide 2", text: "Reveal the product.", title: "A little pause.\nA little autumn.", caption: "خدلك لحظة مع مشروبك الخريفي المفضل." },
+  { time: "Slide 3", text: "Invite viewers to discover more.", title: "Autumn drinks.\nNow at Morrow.", caption: "جديد الموسم مستنيك في Morrow Coffee." },
 ];
 
 /* Campaign map: a fixed 760×440 world scaled to fit, laid out like the real canvas. */
@@ -179,7 +179,7 @@ function ChatView({ step }: { step: number }) {
               </p>
               {updated && (
                 <div className="wr-changed wr-pop">
-                  <Sparkles /> Plan updated · v2 <span>Product reel</span>
+                  <Sparkles /> Plan updated · v2 <span>New post — waiting for approval</span>
                 </div>
               )}
             </div>
@@ -188,7 +188,7 @@ function ChatView({ step }: { step: number }) {
       </div>
       <div className={`wr-composer ${typing && typed > 0 ? "is-typing" : ""}`}>
         <span className={typing && typed > 0 ? "" : "wr-ph"}>
-          {typing && typed > 0 ? ASK.slice(0, typed) : "Continue working on Morrow Coffee’s plan…"}
+          {typing && typed > 0 ? ASK.slice(0, typed) : "Continue working on the sample plan…"}
           {typing && typed > 0 && <span className="wr-caret" />}
         </span>
         <div>
@@ -205,18 +205,18 @@ function ChatView({ step }: { step: number }) {
 function MapView({ step }: { step: number }) {
   const [ref, scale] = useFitScale<HTMLDivElement>();
   const v2 = step >= at("updated");
-  const reel = step >= at("reel");
+  const post = step >= at("post");
   const selected = step >= at("select");
   const approved = step >= at("approved");
   const cards: CardDef[] = [
-    { id: "overview", x: 0, y: 0, Icon: Sparkles, eyebrow: "YOUR PROJECT", title: "Morrow Coffee", sub: "Autumn launch", status: `Shared plan · v${v2 ? 2 : 1}` },
+    { id: "overview", x: 0, y: 0, Icon: Sparkles, eyebrow: "SAMPLE BUSINESS", title: "Morrow Coffee", sub: "Autumn launch · sample", status: `Plan · v${v2 ? 2 : 1}` },
     { id: "strategy", x: -193, y: -118, Icon: Compass, eyebrow: "THE DIRECTION", title: "Campaign strategy", sub: "Your everyday autumn ritual", status: approved ? "Approved" : "Ready to review" },
     { id: "copy", x: 0, y: -161, Icon: Type, eyebrow: "THE WORDS", title: "Ad copy", sub: "3 Egyptian Arabic captions", status: "Preview ready" },
-    { id: "visual", x: 193, y: -105, Icon: LayoutGrid, eyebrow: "THE LOOK", title: "Visual concepts", sub: "Feed + story", status: "Preview ready" },
-    { id: "schedule", x: 0, y: 155, Icon: Calendar, eyebrow: "THE ROLLOUT", title: "Publishing", sub: "14-day plan", status: approved ? "Plan approved" : "Awaiting approval" },
-    { id: "learning", x: -193, y: 99, Icon: Sparkles, eyebrow: "WHAT COMES NEXT", title: "Results & learning", sub: "Insights for your next campaign", status: "After the campaign runs" },
-    ...(reel
-      ? [{ id: "reel", x: 193, y: 105, Icon: Clapperboard, eyebrow: "THE MOTION", title: "Product reel", sub: "15s storyboard", status: "Preview ready" }]
+    { id: "visual", x: 193, y: -105, Icon: LayoutGrid, eyebrow: "THE LOOK", title: "Visual concepts", sub: "Facebook + Instagram", status: "Preview ready" },
+    { id: "schedule", x: 0, y: 155, Icon: Calendar, eyebrow: "THE ROLLOUT", title: "Publishing", sub: "Facebook + Instagram", status: approved ? "Posts approved · ads separate" : "Awaiting your approval" },
+    { id: "learning", x: -193, y: 99, Icon: Sparkles, eyebrow: "WHAT COMES NEXT", title: "Progress & report", sub: "Day 5, day 13, end of cycle", status: "After posts publish" },
+    ...(post
+      ? [{ id: "post", x: 193, y: 105, Icon: LayoutGrid, eyebrow: "THE POST", title: "New Instagram post", sub: "Copy + design together", status: "Waiting for approval" }]
       : []),
   ];
   const o = center(0, 0);
@@ -226,12 +226,12 @@ function MapView({ step }: { step: number }) {
     const mx = (o.x + t.x) / 2;
     return `M${o.x} ${o.y} C${mx} ${o.y}, ${mx} ${t.y}, ${t.x} ${t.y}`;
   };
-  const reelPos = center(193, 105);
+  const postPos = center(193, 105);
   return (
     <div className="wr-map" ref={ref}>
       <div className="wr-map-heading">
         <span>CAMPAIGN WORKSPACE</span>
-        <strong>Everything, connected.</strong>
+        <strong>Sample plan, connected.</strong>
       </div>
       <div
         className="wr-world"
@@ -244,7 +244,7 @@ function MapView({ step }: { step: number }) {
               <path
                 key={c.id}
                 d={edge(c)}
-                className={`${c.id === "reel" ? "wr-edge-new" : ""} ${c.id === "learning" ? "wr-edge-future" : ""}`}
+                className={`${c.id === "post" ? "wr-edge-new" : ""} ${c.id === "learning" ? "wr-edge-future" : ""}`}
                 pathLength={1}
               />
             ))}
@@ -254,7 +254,7 @@ function MapView({ step }: { step: number }) {
           return (
             <div
               key={c.id}
-              className={`wr-card wr-card-${c.id} ${c.id === "reel" ? "is-new" : ""} ${c.id === "reel" && selected ? "is-active" : ""}`}
+              className={`wr-card wr-card-${c.id} ${c.id === "post" ? "is-new" : ""} ${c.id === "post" && selected ? "is-active" : ""}`}
               style={{ left: p.x - CARD.w / 2, top: p.y - CARD.h / 2, width: CARD.w, height: CARD.h }}
             >
               <span className="wr-card-top">
@@ -271,13 +271,13 @@ function MapView({ step }: { step: number }) {
             </div>
           );
         })}
-        {reel && (
+        {post && (
           <span
             className={`wr-cursor ${selected ? "is-there" : ""}`}
             style={
               {
-                "--tx": `${reelPos.x + 30}px`,
-                "--ty": `${reelPos.y + 10}px`,
+                "--tx": `${postPos.x + 30}px`,
+                "--ty": `${postPos.y + 10}px`,
               } as CSSProperties
             }
           >
@@ -334,8 +334,8 @@ function PreviewView({ step }: { step: number }) {
         </p>
       </div>
       <div className="wr-board">
-        <span className="wr-kicker">REEL STORYBOARD</span>
-        <h4>See what your audience will see.</h4>
+        <span className="wr-kicker">POST PREVIEW · SAMPLE</span>
+        <h4>See the post before you approve it.</h4>
         <ol>
           {SCENES.map((s, i) => (
             <li key={s.time} className={i === scene ? "is-on" : i < scene ? "is-done" : ""}>
@@ -347,10 +347,10 @@ function PreviewView({ step }: { step: number }) {
         <span className={`wr-approve ${clicking ? "is-pressing" : ""} ${approved ? "is-done" : ""}`}>
           {approved ? (
             <>
-              <Check /> Plan v2 approved
+              <Check /> Post approved
             </>
           ) : (
-            "Approve plan v2"
+            "Approve this post"
           )}
         </span>
       </div>
@@ -420,15 +420,15 @@ export function WorkspaceReplay() {
           <i />
           <i />
           <i />
-          <span>daemon · Morrow Coffee</span>
+          <span>daemon · Sample business: Morrow Coffee</span>
           <em className="hm-live-badge">
-            <b /> Live
+            <b /> Sample
           </em>
         </div>
         <div
           className="wr"
           role="img"
-          aria-label="Animated replay of the Daemon workspace: a request to add a product reel is sent in the chat, the campaign map gains a Product reel card, and the reel storyboard plays in the ad preview before the plan is approved."
+          aria-label="Animated replay with a clearly labelled sample business, Morrow Coffee: a request to add an Instagram post is sent in the chat, the campaign map gains a New Instagram post card waiting for approval, and the post preview plays before the owner approves that post. Video is extra work, priced and approved first."
         >
           <div className="wr-app" aria-hidden="true">
             <aside className="wr-side">
@@ -436,12 +436,12 @@ export function WorkspaceReplay() {
                 <span /> daemon <PanelLeft />
               </div>
               <div className="wr-label">
-                PROJECTS <Plus />
+                SAMPLE PROJECT <Plus />
               </div>
               <div className="wr-folder">
                 <ChevronDown />
                 <Folder />
-                Morrow Coffee
+                Morrow Coffee (sample)
                 <Plus />
               </div>
               <div className="wr-chats">
@@ -454,17 +454,17 @@ export function WorkspaceReplay() {
                 </span>
               </div>
               <div className="wr-profile">
-                <span>NS</span>
+                <span>MC</span>
                 <div>
-                  <strong>North Studio</strong>
-                  <small>Agency workspace</small>
+                  <strong>Morrow Coffee</strong>
+                  <small>Sample business</small>
                 </div>
               </div>
             </aside>
             <div className="wr-main">
               <header className="wr-head">
                 <div>
-                  <small>Morrow Coffee</small>
+                  <small>Sample business · Morrow Coffee</small>
                   <strong>Campaign planning</strong>
                 </div>
                 <span>
@@ -496,7 +496,7 @@ export function WorkspaceReplay() {
         <div className="wr-foot">
           <span>{caption}</span>
           <Link className="hm-link" to="/app">
-            Open the real workspace <Arrow />
+            Open the demo workspace <Arrow />
           </Link>
         </div>
       </div>

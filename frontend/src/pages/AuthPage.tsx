@@ -1,15 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   Building2,
-  Check,
   CircleCheck,
   Eye,
   EyeOff,
   Mail,
-  Sparkles,
   Store,
 } from "lucide-react";
 import {
@@ -20,7 +18,7 @@ import {
   ThemeToggle,
 } from "../components/ui";
 import { useWorkspace } from "../state/WorkspaceProvider";
-import type { AccountType } from "../data/workspace";
+import { createProject } from "../data/workspace";
 
 function PasswordField({
   id,
@@ -79,76 +77,28 @@ function EmailField() {
     </label>
   );
 }
-const ROLES = [
-  {
-    id: "business",
-    Icon: Store,
-    eyebrow: "FOR YOUR BRAND",
-    title: "Business",
-    text: "Grow your own brand with an AI marketing team.",
-    points: [
-      "One workspace for your brand",
-      "Campaigns, creatives & approvals",
-      "Made for owners & in-house teams",
-    ],
-    story: {
-      title: ["Your brand.", "Your AI team."],
-      text: "Tell Daemon what you want to grow. It plans, creates and learns with you.",
-    },
-  },
-  {
-    id: "agency",
-    Icon: Building2,
-    eyebrow: "FOR YOUR CLIENTS",
-    title: "Agency",
-    text: "Run growth for every client from one place.",
-    points: [
-      "A separate workspace per client",
-      "Team roles & collaboration",
-      "A shared agency playbook",
-    ],
-    story: {
-      title: ["Every client.", "One workspace."],
-      text: "Give every client their own space, and your team one place to run it all.",
-    },
-  },
-] as const;
 
 export function AuthPage({ mode }: { mode: string }) {
   const [params] = useSearchParams();
-  const initialRole: AccountType =
-    params.get("plan") === "agency" ? "agency" : "business";
-  const [role, setRole] = useState<AccountType>(initialRole);
+  /*
+   * Business first: signup always goes straight to the business form.
+   * The agency layer is coming later, so an agency plan link only adds a
+   * note — it never opens an agency signup.
+   */
+  const agencyPlan = params.get("plan") === "agency";
   const [stage, setStage] = useState("form");
-  // Sign-up starts by choosing an account type, unless a pricing card already chose one.
-  const [signupStep, setSignupStep] = useState<"choose" | "form">(
-    mode === "signup" && !params.has("plan") ? "choose" : "form",
-  );
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const stepChanged = useRef(false);
-  useEffect(() => {
-    if (!stepChanged.current) return;
-    headingRef.current?.focus();
-  }, [signupStep]);
-  function chooseRole(next: AccountType) {
-    setRole(next);
-    setError("");
-    stepChanged.current = true;
-    setSignupStep("form");
-  }
-  function changeRole() {
-    stepChanged.current = true;
-    setSignupStep("choose");
-  }
   const [error, setError] = useState("");
   const [email, setEmail] = useState("");
+  const [brandFolder, setBrandFolder] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const { update } = useWorkspace();
   const signup = mode === "signup",
     forgot = mode === "forgot-password",
     reset = mode === "reset-password";
-  const roleInfo = ROLES.find((r) => r.id === role) ?? ROLES[0];
   const title = signup
-    ? "Let’s get you started."
+    ? "Set up your business."
     : forgot
       ? "Forgot your password?"
       : reset
@@ -161,8 +111,9 @@ export function AuthPage({ mode }: { mode: string }) {
       setError("The passwords don’t match. Please try again.");
       return;
     }
-    if (signup && !String(fields.get("organization") || "").trim()) {
-      setError("Please enter your business or agency name.");
+    const organization = String(fields.get("organization") || "").trim();
+    if (signup && !organization) {
+      setError("Please enter your business name.");
       return;
     }
     setError("");
@@ -172,12 +123,22 @@ export function AuthPage({ mode }: { mode: string }) {
       setStage("sent");
       return;
     }
-    if (signup)
+    if (signup) {
+      /*
+       * Open the owner's own brand folder in the demo workspace, named
+       * after their business and selected, instead of landing them in a
+       * sample project. No real account is created.
+       */
+      const project = createProject(organization, "", "Egyptian Arabic");
       update((data) => ({
         ...data,
-        accountType: role,
-        displayName: String(fields.get("organization")).trim(),
+        accountType: "business",
+        displayName: organization,
+        projects: [project, ...data.projects],
+        selectedProject: project.id,
       }));
+      setBrandFolder({ id: project.id, name: organization });
+    }
     e.currentTarget.reset();
     setStage("success");
   }
@@ -193,100 +154,54 @@ export function AuthPage({ mode }: { mode: string }) {
           </Link>
         </div>
       </header>
-      {signup && signupStep === "choose" ? (
-        <main id="main-content" className="dp-role-step dp-wrap">
-          <div className="dp-role-intro">
-            <span className="hm-pill">STEP 1 OF 2</span>
-            <h1 ref={headingRef} tabIndex={-1}>
-              How will you use <span>Daemon?</span>
-            </h1>
-            <p>Pick the workspace that fits. We’ll set everything up around you.</p>
-          </div>
-          <div className="dp-role-cards">
-            {ROLES.map(({ id, Icon, eyebrow, title: name, text, points }, i) => (
-              <button
-                key={id}
-                type="button"
-                className="dp-role-card"
-                style={{ animationDelay: `${i * 90}ms` }}
-                onClick={() => chooseRole(id)}
-                aria-label={`Continue as ${name}: ${text}`}
-              >
-                <span className="dp-role-card-top">
-                  <span className="dp-role-card-icon">
-                    <Icon aria-hidden="true" />
-                  </span>
-                  <span className="dp-role-card-eyebrow">{eyebrow}</span>
-                </span>
-                <span className="dp-role-card-title">{name}</span>
-                <span className="dp-role-card-text">{text}</span>
-                <span className="dp-role-card-points">
-                  {points.map((point) => (
-                    <span key={point}>
-                      <Check aria-hidden="true" />
-                      {point}
-                    </span>
-                  ))}
-                </span>
-                <span className="dp-role-card-cta">
-                  Continue as {name} <Arrow />
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="dp-auth-switch dp-role-switch">
-            Already have an account? <Link to="/login">Log in</Link>
-          </div>
-        </main>
-      ) : (
       <main
         id="main-content"
         className={`dp-auth-layout dp-wrap ${signup ? "is-opening" : ""}`}
       >
         <aside className="dp-auth-story">
           <span className="dp-eyebrow">
-            {signup ? roleInfo.eyebrow : "A HOME FOR YOUR NEXT BIG IDEA"}
+            {signup ? "FOR YOUR BUSINESS" : "YOUR BRAND FOLDER"}
           </span>
           {signup ? (
             <h2>
-              {roleInfo.story.title[0]}
+              Your brand.
               <br />
-              {roleInfo.story.title[1]}
+              Your plan.
               <br />
-              <span>Real growth.</span>
+              <span>You approve it.</span>
             </h2>
           ) : (
             <h2>
-              Great campaigns
+              Your plan,
               <br />
-              start with
+              your posts,
               <br />
-              <span>a conversation.</span>
+              <span>your approval.</span>
             </h2>
           )}
           <p>
             {signup
-              ? roleInfo.story.text
-              : "Your brand, your goals and all the ideas in between. Bring them together with Daemon."}
+              ? "Daemon asks what you sell, who it's for, your goal and your monthly ceiling — then shows its assumptions before drafting anything."
+              : "Your brand folder, campaign plan and approvals are where you left them."}
           </p>
           <div className="dp-auth-story-card">
             <span className="dp-agent-avatar">d.</span>
             <div>
               <strong>
-                Your workspace is ready
+                Nothing publishes
                 <br />
-                for what comes next.
+                without your approval.
               </strong>
-              <p>One project. Every conversation connected.</p>
+              <p>Posts first. Ad launch is a separate approval.</p>
               <div className="dp-story-dots">
-                {["Brief", "Plan", "Create", "Launch"].map((s) => (
+                {["Questions", "Assumptions", "Approve", "Report"].map((s) => (
                   <span key={s}>{s}</span>
                 ))}
               </div>
             </div>
           </div>
           <span className="dp-auth-story-foot">
-            FOR AGENCIES. FOR BUSINESSES. FOR YOUR NEXT CHAPTER.
+            FACEBOOK + INSTAGRAM · YOU APPROVE BEFORE PUBLISHING
           </span>
         </aside>
         <div className="dp-auth-form-wrap">
@@ -324,18 +239,41 @@ export function AuthPage({ mode }: { mode: string }) {
             ) : stage === "success" ? (
               <>
                 <span className="dp-success-icon">
-                  {reset ? <CircleCheck /> : <Sparkles />}
+                  <CircleCheck />
                 </span>
-                <span className="dp-eyebrow">READY WHEN YOU ARE</span>
-                <h1>{reset ? "You’re all set." : "Hello, possibility."}</h1>
+                <span className="dp-eyebrow">
+                  {signup ? "YOUR BRAND FOLDER" : "DEMO PREVIEW"}
+                </span>
+                <h1>
+                  {reset
+                    ? "You’re all set."
+                    : signup
+                      ? "Your brand folder is ready."
+                      : "Welcome back."}
+                </h1>
                 <p>
                   {reset
                     ? "Password reset preview complete. No account has been changed."
-                    : `Your ${signup ? "account setup" : "sign-in"} preview is complete. Explore the sample workspace next.`}
+                    : signup
+                      ? `Demo only: no account was created. We opened a local brand folder for ${brandFolder?.name ?? "your business"} in this demo workspace, so you can see the flow in your own folder — not a sample one.`
+                      : "Sign-in preview complete. No account was signed in; explore the demo workspace next."}
                 </p>
                 <div className="dp-auth-actions">
-                  <ButtonLink to={reset ? "/login" : "/app"}>
-                    {reset ? "Back to log in" : "Open demo workspace"} <Arrow />
+                  <ButtonLink
+                    to={
+                      reset
+                        ? "/login"
+                        : signup && brandFolder
+                          ? `/app/projects/${brandFolder.id}`
+                          : "/app"
+                    }
+                  >
+                    {reset
+                      ? "Back to log in"
+                      : signup
+                        ? `Open ${brandFolder?.name ?? "your brand folder"}`
+                        : "Open demo workspace"}{" "}
+                    <Arrow />
                   </ButtonLink>
                   <ButtonLink to="/" outline>
                     Back to home
@@ -346,64 +284,63 @@ export function AuthPage({ mode }: { mode: string }) {
               <>
                 <span className="dp-eyebrow">
                   {signup
-                    ? "STEP 2 OF 2"
+                    ? "BUSINESS SIGNUP"
                     : forgot
                       ? "LET’S GET YOU BACK IN"
                       : reset
                         ? "A FRESH START"
-                        : "BACK TO YOUR NEXT BIG IDEA"}
+                        : "LOG IN"}
                 </span>
-                <h1 ref={headingRef} tabIndex={-1}>
-                  {title}
-                </h1>
+                <h1>{title}</h1>
                 <p>
                   {signup
-                    ? `Create your ${role === "agency" ? "agency" : "business"} workspace in a minute.`
+                    ? "Tell us your business name. Next, Daemon asks what you sell, who it's for, your goal and your monthly ceiling — in chat."
                     : forgot
                       ? "Enter the email address linked to your account to start the reset flow."
                       : reset
                         ? "Choose a new password to continue to your account."
-                        : "Your conversations, campaign plans and creative work are waiting for you."}
+                        : "Your brand folder, campaign plan and approvals are waiting for you."}
                 </p>
                 {signup && (
                   <>
                     <div className="dp-role-chosen">
                       <span className="dp-role-chosen-icon">
-                        <roleInfo.Icon aria-hidden="true" />
+                        <Store aria-hidden="true" />
                       </span>
                       <span className="dp-role-chosen-text">
                         <small>Signing up as</small>
-                        <strong>{roleInfo.title}</strong>
+                        <strong>Business — your own brand</strong>
                       </span>
-                      <button
-                        type="button"
-                        onClick={changeRole}
-                        aria-label="Change account type"
-                      >
-                        Change
-                      </button>
                     </div>
-                    {params.has("plan") && (
+                    {agencyPlan ? (
                       <div className="dp-plan-choice">
-                        Exploring {role === "agency" ? "Agency" : "Business"} ·
-                        Pricing to be announced
+                        <Building2 aria-hidden="true" /> Agency accounts are
+                        coming later — designed to help small agencies and
+                        freelancers serve more clients with the same team. For
+                        now, signup is for a business, so this form opens your
+                        own brand folder in the demo.
                       </div>
+                    ) : (
+                      params.has("plan") && (
+                        <div className="dp-plan-choice">
+                          Business plan · Pricing to be announced · One monthly
+                          ceiling including ads, management, production and tax
+                        </div>
+                      )
                     )}
                   </>
                 )}
                 <form className="dp-form" onSubmit={submit}>
                   {signup && (
                     <label className="dp-field" htmlFor="organization">
-                      {role === "agency" ? "Agency name" : "Business name"}
+                      Business name
                       <input
                         id="organization"
                         name="organization"
                         autoComplete="organization"
                         maxLength={80}
                         required
-                        placeholder={
-                          role === "agency" ? "Your agency" : "Your business"
-                        }
+                        placeholder="Your business"
                       />
                     </label>
                   )}
@@ -432,7 +369,7 @@ export function AuthPage({ mode }: { mode: string }) {
                   )}
                   <button type="submit" className="dp-button dp-primary">
                     {signup
-                      ? "Create account"
+                      ? "Create my brand folder"
                       : forgot
                         ? "Send reset link"
                         : reset
@@ -443,7 +380,8 @@ export function AuthPage({ mode }: { mode: string }) {
                 </form>
                 {signup && (
                   <p className="dp-auth-helper">
-                    Demo setup only. No account or paid subscription is created.
+                    Demo setup only. No account or paid subscription is created;
+                    the brand folder lives in this demo workspace.
                   </p>
                 )}
                 <div className="dp-auth-switch">
@@ -464,7 +402,6 @@ export function AuthPage({ mode }: { mode: string }) {
           </div>
         </div>
       </main>
-      )}
     </PublicShell>
   );
 }

@@ -14,6 +14,35 @@ import { StatusBadge } from "./ui";
 
 export type PreviewFormat = "feed" | "story" | "reel";
 
+/** One brand initial (e.g. "N"), never two-letter initials like "NO". */
+function brandInitial(name: string): string {
+  return name.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? "•";
+}
+
+/** Optional per-post fields the data model may grow; read defensively. */
+function approvalExtra(
+  project: Project,
+  key: "roundsLeft" | "scheduledAt",
+): string | undefined {
+  for (const item of project.approvals) {
+    const value = (item as unknown as Record<string, unknown>)[key];
+    if (key === "roundsLeft" && typeof value === "number")
+      return `${value} of 2 revision rounds left`;
+    if (key === "scheduledAt" && typeof value === "string" && value) {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime())
+        ? value
+        : date.toLocaleString("en-GB", {
+            day: "numeric",
+            month: "short",
+            hour: "numeric",
+            minute: "2-digit",
+          });
+    }
+  }
+  return undefined;
+}
+
 function VersionCompare({
   project,
   onSelect,
@@ -22,16 +51,23 @@ function VersionCompare({
   onSelect: (artifact: CreativeArtifact, id: string) => void;
 }) {
   const artifacts: CreativeArtifact[] = ["headline", "body", "image"];
+  const labels: Record<CreativeArtifact, string> = {
+    headline: "Headline (exact text)",
+    body: "Caption (exact text)",
+    image: "Visual",
+  };
   return (
     <section className="dc-versions" aria-label="Version comparison">
       <h3>Compare versions</h3>
       <p className="dc-muted">
         Pick the version you want everywhere — preview, map and approvals.
+        Switching version sends the post back for review: approval resets, so
+        you always approve the exact text that gets scheduled.
       </p>
       <div className="dc-versions-grid">
         {artifacts.map((artifact) => (
           <div key={artifact}>
-            <h4>{artifact === "image" ? "Visual" : `Ad ${artifact}`}</h4>
+            <h4>{labels[artifact]}</h4>
             <ul>
               {project.creative.versions[artifact].map((version) => (
                 <li
@@ -104,10 +140,14 @@ export function CampaignPreview({
     !project.plan.reel && format === "reel" ? "feed" : format;
   const reel = actualFormat === "reel";
   const english = project.plan.language === "English";
-  const coffee = project.id === "morrow-coffee";
+  const initial = brandInitial(project.name);
   const style = IMAGE_STYLES.includes(selected.image as (typeof IMAGE_STYLES)[number])
     ? selected.image
     : IMAGE_STYLES[0];
+  const dirty =
+    drafts.headline !== selected.headline || drafts.body !== selected.body;
+  const roundsLeft = approvalExtra(project, "roundsLeft");
+  const scheduledAt = approvalExtra(project, "scheduledAt");
 
   const editRow = (
     artifact: "headline" | "body",
@@ -119,6 +159,8 @@ export function CampaignPreview({
       <textarea
         rows={rows}
         aria-label={label}
+        dir={directionFor(project.plan.language)}
+        lang={english ? "en" : "ar"}
         value={drafts[artifact]}
         onChange={(event) =>
           setDrafts((current) => ({
@@ -135,13 +177,13 @@ export function CampaignPreview({
   );
 
   return (
-    <section className="dc-screen preview-screen" aria-label="Advertisement preview">
+    <section className="dc-screen preview-screen" aria-label="Post preview">
       <div className="dc-preview-area">
         <div className="dc-preview-heading">
           <span className="dc-kicker">
-            {reel ? "REEL STORYBOARD" : "VISUAL CONCEPT"}
+            {reel ? "REEL STORYBOARD — EXTRA WORK" : "FACEBOOK + INSTAGRAM POST"}
           </span>
-          <h2>See what your audience will see.</h2>
+          <h2>See exactly what your audience will see.</h2>
         </div>
         <div className="dc-format" role="group" aria-label="Creative format">
           {(["feed", "story", ...(project.plan.reel ? ["reel"] : [])] as PreviewFormat[]).map(
@@ -152,20 +194,22 @@ export function CampaignPreview({
                 onClick={() => setFormat(item)}
               >
                 {item === "feed"
-                  ? "Instagram feed"
+                  ? "Facebook + Instagram feed"
                   : item === "story"
-                    ? "Story"
-                    : "Product reel"}
+                    ? "Facebook + Instagram story"
+                    : "Reel (extra work)"}
               </button>
             ),
           )}
         </div>
         <div className="dc-social">
           <div className="dc-social-head">
-            <span>{project.name.charAt(0)}</span>
+            <span aria-hidden="true">{initial}</span>
             <div>
-              {project.name.toLowerCase().replace(/\s/g, ".")}
-              <small>Sponsored · Concept preview</small>
+              {project.name}
+              <small>
+                Facebook + Instagram · Concept preview — not scheduled yet
+              </small>
             </div>
             <Ellipsis aria-hidden="true" />
           </div>
@@ -175,69 +219,53 @@ export function CampaignPreview({
             style={{ aspectRatio: actualFormat === "feed" ? "1" : "9 / 16" }}
           >
             <span className="dc-ad-brand">
-              <bdi>{project.name.toUpperCase()}</bdi> /{" "}
-              {coffee ? "COFFEE & COMPANY" : "YOUR NEXT CHAPTER"}
+              <bdi>{project.name.toUpperCase()}</bdi>
             </span>
-            <div className="dc-ad-title">
-              {reel
-                ? [
-                    "Your day.\nA little too fast.",
-                    "A little pause.\nA little autumn.",
-                    `Your next chapter.\nStarts at ${project.name}.`,
-                  ][shot]
-                : drafts.headline}
+            {/* The edited headline, exactly as written — Arabic included. */}
+            <div
+              className="dc-ad-title"
+              dir={directionFor(project.plan.language)}
+              lang={english ? "en" : "ar"}
+              style={{ whiteSpace: "pre-wrap" }}
+            >
+              {drafts.headline}
             </div>
-            {coffee ? (
-              <div
-                className="dc-cup-scene"
-                role="img"
-                aria-label="Illustrated Morrow takeaway coffee cup"
-              >
-                <div className="dc-shadow" />
-                <div className="dc-cup">
-                  <span>MORROW</span>
-                  <small>YOUR DAILY LITTLE RITUAL</small>
-                </div>
-                <div className="dc-lid" />
-                <div className="dc-leaf dc-leaf-one" />
-                <div className="dc-leaf dc-leaf-two" />
-              </div>
-            ) : (
-              <div
-                className="brand-creative"
-                role="img"
-                aria-label={`${project.name} illustrative brand graphic`}
-              >
-                <div>{project.name.slice(0, 2).toUpperCase()}</div>
-              </div>
-            )}
+            <div
+              className="brand-creative"
+              role="img"
+              aria-label={`${project.name} illustrative brand graphic`}
+            >
+              <div aria-hidden="true">{initial}</div>
+            </div>
             <span className="dc-ad-foot">
               {reel
                 ? `${["HOOK", "PRODUCT", "INVITATION"][shot]} · ${shot * 5}–${shot * 5 + 5}s`
-                : "YOUR NEXT FAVOURITE DISCOVERY."}
+                : "FACEBOOK + INSTAGRAM"}
             </span>
           </div>
           <div className="dc-social-cta">
-            {coffee ? "Explore the autumn menu" : "Explore the collection"}
+            {english ? (
+              "Learn more"
+            ) : (
+              <span dir="rtl" lang="ar">
+                اعرف أكتر
+              </span>
+            )}
             <ArrowUpRight />
           </div>
+          {/* The edited caption, exactly as written. */}
           <div
             className="dc-caption"
             dir={directionFor(project.plan.language)}
             lang={english ? "en" : "ar"}
+            style={{ whiteSpace: "pre-wrap" }}
           >
-            {reel
-              ? [
-                  "A busy day? Make a little room for yourself.",
-                  "A small pause. A fresh seasonal favourite.",
-                  `Discover something new with ${project.name}.`,
-                ][shot]
-              : drafts.body}
+            {drafts.body}
           </div>
         </div>
         {reel && (
           <div className="dc-reel-strip">
-            <span>15s reel · three-scene storyboard</span>
+            <span>15s reel · three-scene storyboard · extra work</span>
             <div>
               {["0–5s · Hook", "5–10s · Product", "10–15s · Invite"].map(
                 (text, index) => (
@@ -258,15 +286,65 @@ export function CampaignPreview({
         <span className="dc-kicker">ASSET DETAILS</span>
         <h2>
           {reel
-            ? "Product reel / Storyboard"
-            : `${coffee ? "Autumn ritual" : "Brand campaign"} / ${actualFormat === "feed" ? "Feed" : "Story"}`}
+            ? "Reel storyboard — extra work"
+            : `Post / Facebook + Instagram ${actualFormat === "feed" ? "feed" : "story"}`}
         </h2>
         <p>
-          Edit any field below and the preview updates as you type. Every save
-          creates a new version you can compare and switch back to.
+          Edit any field below and the preview updates as you type, showing
+          your exact text. Every save creates a new version you can compare
+          and switch back to.
         </p>
-        {editRow("headline", "Headline", 2)}
-        {editRow("body", "Caption", 3)}
+        <div className="dc-note">
+          <strong>Editing resets approval</strong>
+          <p>
+            Any saved edit sends this post back for review, so what you
+            approve is exactly what gets scheduled.{" "}
+            <span dir="rtl" lang="ar">
+              أي تعديل بيرجع البوست للمراجعة، عشان اللي توافق عليه هو اللي
+              يتنشر بالظبط.
+            </span>
+          </p>
+          {dirty && (
+            <p className="dc-muted">
+              You have an unsaved edit — leave the field to save it. Saving
+              resets this post's approval.
+            </p>
+          )}
+        </div>
+        {reel ? (
+          <div className="dc-note">
+            <strong>Extra work: priced and approved first</strong>
+            <p>
+              A reel is extra work. It is priced and approved by you first,
+              separately, before any work starts.{" "}
+              <span dir="rtl" lang="ar">
+                الريل شغل إضافي، بيتم تسعيره واعتماده منك الأول.
+              </span>
+            </p>
+          </div>
+        ) : (
+          !project.plan.reel && (
+            <div className="dc-note">
+              <strong>Want a reel?</strong>
+              <p>
+                A reel is extra work — priced and approved first, before any
+                work starts.
+              </p>
+              <button
+                className="dc-secondary"
+                onClick={() =>
+                  discuss(
+                    "Please price a reel as extra work for my approval first: ",
+                  )
+                }
+              >
+                Ask for a reel price
+              </button>
+            </div>
+          )
+        )}
+        {editRow("headline", "Headline (exact text)", 2)}
+        {editRow("body", "Caption (exact text)", 3)}
         <label className="dc-editor-field">
           <span>Visual style</span>
           <select
@@ -274,13 +352,9 @@ export function CampaignPreview({
             value={style}
             onChange={(event) => onEdit("image", event.target.value)}
           >
-            {IMAGE_STYLES.map((item) => (
+            {IMAGE_STYLES.map((item, index) => (
               <option key={item} value={item}>
-                {item === "cup-autumn"
-                  ? "Autumn cup"
-                  : item === "cup-sunset"
-                    ? "Golden hour"
-                    : "Evening blue"}
+                Style {String.fromCharCode(65 + index)}
               </option>
             ))}
           </select>
@@ -300,15 +374,27 @@ export function CampaignPreview({
           <dt>Placement</dt>
           <dd>
             {reel
-              ? "Instagram reel · 9:16 · 15s"
+              ? "Facebook + Instagram reel · 9:16 · 15s"
               : actualFormat === "story"
-                ? "Instagram story · 9:16"
-                : "Instagram feed · 1:1"}
+                ? "Facebook + Instagram story · 9:16"
+                : "Facebook + Instagram feed · 1:1"}
           </dd>
           <dt>Caption language</dt>
           <dd>{project.plan.language}</dd>
           <dt>Version</dt>
           <dd>Current shared plan · v{project.plan.version}</dd>
+          {roundsLeft && (
+            <>
+              <dt>Revision rounds</dt>
+              <dd>{roundsLeft}</dd>
+            </>
+          )}
+          {scheduledAt && (
+            <>
+              <dt>Scheduled for</dt>
+              <dd>{scheduledAt}</dd>
+            </>
+          )}
           <dt>Decision status</dt>
           <dd>
             <StatusBadge status={projectStatus(project)} />
@@ -316,12 +402,18 @@ export function CampaignPreview({
         </dl>
         <div className="dc-note">
           <strong>Connected to your plan</strong>
-          <p>This creative belongs to {project.campaign}.</p>
+          <p>
+            This post belongs to {project.campaign}. Approving it schedules
+            the post only — ads launch separately, from the ad-launch card,
+            with their own approval.
+          </p>
         </div>
         <button
           className="dc-secondary"
           onClick={() =>
-            discuss(`Please revise the ${reel ? "product reel" : "visual concept"}: `)
+            discuss(
+              `Please propose a change to the ${reel ? "reel storyboard" : "post"} for my approval first: `,
+            )
           }
         >
           Discuss creative changes

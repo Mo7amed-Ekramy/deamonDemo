@@ -1,56 +1,47 @@
 import { StatusBadge } from "./ui";
 import type { Project } from "../data/workspace";
-
-const SAMPLE_METRICS = [
-  { label: "Reach", value: "42,000", detail: "accounts" },
-  { label: "Engagements", value: "3,780", detail: "likes, comments and shares" },
-  { label: "Engagement rate", value: "9.0%", detail: "of reached accounts" },
-  { label: "Budget used", value: "EGP 3,000", detail: "of the approved limit" },
-];
+import { money, splitCeiling, waitingApprovals } from "../data/workspace";
+import { EvaluationsAndReport } from "./FlowPanels";
 
 export function ResultsDashboard({ project }: { project: Project }) {
-  if (project.stage !== "published")
-    return (
-      <section className="dc-screen results-screen" aria-label="Campaign results">
-        <div className="dc-results-panel">
-          <span className="dc-kicker">AFTER PUBLISHING</span>
-          <h2>Results unlock after publishing</h2>
-          <p>
-            Approve every item and publish the campaign to see the sample
-            results view.
-          </p>
-        </div>
-      </section>
-    );
-
+  const ceiling = project.plan.budget || 0;
+  const split = splitCeiling(ceiling);
+  const launched = project.flow.adLaunch.status === "launched";
+  const spent = launched ? Math.round(split.ads * 0.6) : 0;
+  const published = project.approvals.filter((i) => i.status === "published").length;
+  const upcoming = project.approvals.filter((i) => i.status === "approved").length;
+  const metrics = [
+    { label: "السقف الشهري الشامل", value: ceiling ? money(ceiling) : "لسه ما اتحددش", detail: "إعلانات + إدارة + إنتاج + ضريبة (مثال، مش سعر)" },
+    { label: "ميزانية الإعلانات", value: money(split.ads), detail: `اتصرف منها ${money(spent)} (عينة) والباقي ${money(split.ads - spent)} في حسابك على Meta` },
+    { label: "بوستات اتجدولت", value: String(published), detail: "محاكاة — مفيش نشر حقيقي" },
+    { label: "بوستات جاية / مستنية موافقة", value: `${upcoming} / ${waitingApprovals(project).length}`, detail: "صفحة التقدم هي السجل، مش كلام الموديل" },
+  ];
   return (
-    <section className="dc-screen results-screen" aria-label="Campaign results">
+    <section className="dc-screen results-screen" aria-label="صفحة التقدم" dir="rtl" lang="ar">
       <div className="dc-results-panel">
         <div className="dc-results-heading">
           <div>
-            <span className="dc-kicker">AFTER PUBLISHING</span>
-            <h2>{project.campaign} · results</h2>
-            <p>
-              The campaign is published. Every figure below is labelled sample
-              data — no ad account is connected and no real results were read.
-            </p>
+            <span className="dc-kicker">صفحة التقدم · بيانات عينة</span>
+            <h2>{project.campaign}</h2>
+            <p>الأرقام دي عينة معلمة بوضوح ومتسقة مع خطتك. مفيش حساب إعلانات مربوط ومفيش نتائج حقيقية اتقرت.</p>
           </div>
-          <StatusBadge status="published" />
+          <StatusBadge status={project.flow.scheduled ? "published" : "in_review"} />
         </div>
         <div className="dc-metrics">
-          {SAMPLE_METRICS.map((metric) => (
-            <article key={metric.label}>
-              <span className="dc-metric-label">{metric.label}</span>
-              <strong>{metric.value}</strong>
-              <span className="dc-metric-detail">{metric.detail}</span>
-              <span className="dc-sample-tag">Sample data</span>
+          {metrics.map((m) => (
+            <article key={m.label}>
+              <span className="dc-metric-label">{m.label}</span>
+              <strong>{m.value}</strong>
+              <span className="dc-metric-detail">{m.detail}</span>
+              <span className="dc-sample-tag">بيانات عينة</span>
             </article>
           ))}
         </div>
-        <p className="dc-results-note">
-          Connect a results source in a real deployment to replace these sample
-          figures with live campaign performance.
-        </p>
+        <h3>أرقام المنصة (عينة، منفصلة)</h3>
+        <p>وصول 31,000 يعني الحساب شاف المحتوى مرة على الأقل. تفاعل 2,400 يعني إعجاب أو تعليق أو مشاركة. دي أرقام منصة، مش مبيعات.</p>
+        <h3>فيدباكك الاختياري (عينة، منفصل عن أرقام المنصة)</h3>
+        <p>انت قلت إن جالك استفسارات أكتر. ده كلامك انت عن الرسائل والمبيعات اللي احنا ما بنشوفهاش، وبنستخدمه مع أرقام المنصة لتعديل الدورة الجاية من غير ما نخلطهم.</p>
+        <EvaluationsAndReport project={project} />
       </div>
     </section>
   );

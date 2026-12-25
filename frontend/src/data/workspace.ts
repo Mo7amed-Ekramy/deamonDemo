@@ -1,119 +1,80 @@
+// Daemon demo state — committee build aligned to SRS v1.1.
+// Demo defaults (not product decisions): decision-card figures are examples,
+// and every change is treated as material for approval reset (TBD-19).
 export type AccountType = "business" | "agency";
 export type OutputLanguage = "Egyptian Arabic" | "Arabic" | "English";
 export function directionFor(language: OutputLanguage) {
   return language === "English" ? "ltr" : "rtl";
 }
-
 export type CampaignStage =
-  | "brief"
-  | "strategy"
-  | "content"
-  | "visuals"
-  | "approval"
-  | "published";
+  | "brief" | "strategy" | "content" | "visuals" | "approval" | "published";
 export type ItemStatus = "draft" | "in_review" | "approved" | "published";
-
 export const CAMPAIGN_STAGES: { id: CampaignStage; label: string }[] = [
-  { id: "brief", label: "Brief" },
-  { id: "strategy", label: "Strategy" },
-  { id: "content", label: "Content" },
-  { id: "visuals", label: "Visuals" },
-  { id: "approval", label: "Approval" },
-  { id: "published", label: "Published" },
+  { id: "brief", label: "الأسئلة" },
+  { id: "strategy", label: "بطاقة القرار" },
+  { id: "content", label: "الإنتاج" },
+  { id: "visuals", label: "المراجعة" },
+  { id: "approval", label: "الموافقات" },
+  { id: "published", label: "النشر والتقييم" },
 ];
-
 export const STATUS_LABELS: Record<ItemStatus, string> = {
-  draft: "Draft",
-  in_review: "In Review",
-  approved: "Approved",
-  published: "Published",
+  draft: "لسه ما اتنتجش",
+  in_review: "مستني موافقتك",
+  approved: "معتمد",
+  published: "اتجدول (محاكاة)",
 };
+export const uid = () => crypto.randomUUID();
+export const money = (n: number) => `EGP ${Math.round(n).toLocaleString("en-US")}`;
 
+export type SourceBadge =
+  | "from-you" | "from-account" | "from-market" | "inference" | "assumption";
+export const BADGE_LABELS: Record<SourceBadge, string> = {
+  "from-you": "منك",
+  "from-account": "من حسابك",
+  "from-market": "من السوق",
+  inference: "استنتاجنا",
+  assumption: "افتراض محتاج تأكيد",
+};
+export interface Assumption {
+  id: string; label: string; value: string; badge: SourceBadge; detail: string;
+}
+export interface IntakeState {
+  step: number; // 0..3 questions, 4 done
+  sell: string; audience: string; goal: string; ceiling: number;
+  skipped: string[]; suggested?: boolean;
+}
 export interface ApprovalItem {
-  id: string;
-  projectId: string;
-  node: string;
-  title: string;
-  description: string;
-  status: ItemStatus;
-  version: number;
-  createdAt: string;
-  resolvedAt?: string;
+  id: string; projectId: string; node: string; title: string;
+  description: string; status: ItemStatus; version: number;
+  createdAt: string; resolvedAt?: string;
+  copy?: string; design?: string; roundsLeft?: number;
+  rejectReason?: string; scheduledAt?: string;
 }
-
 export interface ActivityStep {
-  id: string;
-  role: string;
-  label: string;
-  state: "pending" | "active" | "done";
-  startedAt?: string;
-  finishedAt?: string;
+  id: string; role: string; label: string;
+  state: "pending" | "active" | "done"; startedAt?: string; finishedAt?: string;
 }
-
-export interface ChecklistState {
-  seen: boolean;
-  completed: string[];
-}
-
+export interface ChecklistState { seen: boolean; completed: string[] }
 export type CreativeArtifact = "headline" | "body" | "image";
 export interface CreativeVersion {
-  id: string;
-  artifact: CreativeArtifact;
-  version: number;
-  value: string;
-  source: "seed" | "edit" | "regenerate" | "live";
-  createdAt: string;
+  id: string; artifact: CreativeArtifact; version: number; value: string;
+  source: "seed" | "edit" | "regenerate" | "live"; createdAt: string;
 }
 export interface CreativeState {
   versions: Record<CreativeArtifact, CreativeVersion[]>;
   selected: Record<CreativeArtifact, string>;
 }
-
 export const IMAGE_STYLES = ["cup-autumn", "cup-sunset", "cup-night"] as const;
-
 export interface DemoBeat {
-  role: string;
-  label: string;
-  text: string;
-  stage: CampaignStage;
+  role: string; label: string; text: string; stage: CampaignStage;
   nodes?: Record<string, ItemStatus>;
 }
-
+// One client-facing voice (FR-059): beats never name specialist roles.
 export const DEMO_BEATS: DemoBeat[] = [
-  {
-    role: "Researcher",
-    label: "Researching the audience",
-    text: "I’ve mapped the autumn moment in Cairo and the audiences most likely to connect with a warm, local message.",
-    stage: "strategy",
-  },
-  {
-    role: "Strategist",
-    label: "Shaping the direction",
-    text: "The direction is set: a small autumn ritual, told in the language people actually use every day.",
-    stage: "content",
-  },
-  {
-    role: "Writer",
-    label: "Writing the copy",
-    text: "Three Egyptian Arabic captions are drafted, with a short hook and a clear invitation to discover more.",
-    stage: "visuals",
-  },
-  {
-    role: "Designer",
-    label: "Preparing the visuals",
-    text: "Feed and story concepts are ready. The copy and visuals are now waiting for your review.",
-    stage: "visuals",
-    nodes: { copy: "in_review", visual: "in_review" },
-  },
-  {
-    role: "Approver",
-    label: "Assembling the plan",
-    text: "The strategy and schedule are assembled too. Everything that needs a decision is in your approvals inbox — nothing launches until you approve it.",
-    stage: "approval",
-    nodes: { strategy: "in_review", schedule: "in_review" },
-  },
+  { role: "daemon", label: "بنجهز خطتك", text: "تمام، بنجهز الخطة على أساس إجاباتك. دي محاكاة تجريبية، ومفيش بحث حقيقي اشتغل لسه.", stage: "content" },
+  { role: "daemon", label: "بنجهز خطتك", text: "جهزنا 3 بوستات تجريبية من إجاباتك، كل بوست النص والتصميم مع بعض.", stage: "visuals" },
+  { role: "daemon", label: "بنجهز خطتك", text: "البوستات جاهزة لمراجعتك. مفيش حاجة هتتنشر أو تتصرف من غير موافقتك، وإطلاق الإعلانات له موافقة لوحده.", stage: "approval" },
 ];
-
 export type LiveChange =
   | { kind: "budget"; amount: number }
   | { kind: "days"; days: number }
@@ -121,921 +82,508 @@ export type LiveChange =
   | { kind: "reel"; enabled: boolean }
   | { kind: "copy"; lines: string[] }
   | { kind: "visual"; description: string };
-
-export interface LiveResult {
-  reply: string;
-  changes: LiveChange[];
+export interface LiveResult { reply: string; changes: LiveChange[] }
+export interface PendingChange {
+  kind: "budget" | "days" | "language" | "reel";
+  label: string; before: string; after: string;
+  amount?: number; days?: number; language?: OutputLanguage; enabled?: boolean;
+}
+export interface AdLaunch {
+  status: "draft" | "in_review" | "approved" | "launched";
+  account: string; creative: string; targeting: string;
+  startDate: string; endDate: string; dailyCap: number; totalCap: number;
+  destination: string; approvedAt?: string;
+}
+export interface FlowState {
+  intake: IntakeState;
+  assumptions: Assumption[];
+  decisionConfirmed: boolean;
+  sourcesUnlocked: boolean;
+  scheduled: boolean;
+  adLaunch: AdLaunch;
+  pendingChange?: PendingChange;
+  sample: boolean;
 }
 
-export function seedApprovals(projectId: string, version: number): ApprovalItem[] {
-  const shared = {
-    projectId,
-    status: "draft" as ItemStatus,
-    version,
-    createdAt: new Date().toISOString(),
-  };
+function postCopy(brand: string, sell: string, i: number) {
+  const thing = sell.trim() || "منتجاتنا";
   return [
-    { ...shared, id: uid(), node: "strategy", title: "Campaign strategy", description: "Warm, local autumn direction for Cairo" },
-    { ...shared, id: uid(), node: "copy", title: "Ad copy", description: "3 captions in the selected output language" },
-    { ...shared, id: uid(), node: "visual", title: "Visual concepts", description: "Feed and story creative direction" },
-    { ...shared, id: uid(), node: "schedule", title: "Publishing schedule", description: "Two-week rollout with key moments" },
-  ];
+    `أهلًا بيكم في ${brand}. ${thing} عندنا معمولة عشان يومكم يبقى أسهل. ابعتولنا رسالة واعرفوا التفاصيل.`,
+    `بتدوروا على ${thing}؟ في ${brand} هتلاقوا اختيارات تناسبكم، من غير وعود كبيرة — تعالوا شوفوا بنفسكم.`,
+    `سؤال بيتكرر عندنا في ${brand}: إيه أنسب اختيار؟ ابعتولنا وهنرد عليكم بالتفاصيل والأسعار المؤكدة.`,
+  ][i];
 }
-
-export function seedActivity(): ActivityStep[] {
-  return DEMO_BEATS.map((beat) => ({
-    id: beat.role,
-    role: beat.role,
-    label: beat.label,
-    state: "pending" as const,
+export function seedApprovals(
+  projectId: string, version: number, brand = "براندك", sell = "",
+  status: ItemStatus = "draft",
+): ApprovalItem[] {
+  return [0, 1, 2].map((i) => ({
+    id: uid(), projectId, node: `post-${i + 1}`,
+    title: `بوست ${i + 1} — فيسبوك وإنستجرام`,
+    description: postCopy(brand, sell, i),
+    copy: postCopy(brand, sell, i),
+    design: `تصميم بوست ${i + 1}: صورة ${brand} مع عنوان قصير وشعار البراند`,
+    status, version, roundsLeft: 2, createdAt: new Date().toISOString(),
   }));
 }
-
-export function isKickoff(text: string) {
-  return /launch|autumn|campaign|حملة|خريف|اطلق|ابدأ/i.test(text);
+export function seedActivity(): ActivityStep[] {
+  return DEMO_BEATS.map((b) => ({ id: b.role + b.label, role: b.role, label: b.label, state: "pending" as const }));
 }
-
-export function seedCreative(projectName: string): CreativeState {
+export function seedCreative(projectName: string, sell = ""): CreativeState {
   const at = new Date().toISOString();
-  const make = (
-    artifact: CreativeArtifact,
-    value: string,
-  ): CreativeVersion => ({
-    id: uid(),
-    artifact,
-    version: 1,
-    value,
-    source: "seed",
-    createdAt: at,
-  });
-  const headline = make("headline", "A little pause.\nA little autumn.");
-  const body = make(
-    "body",
-    `وسط زحمة اليوم، خدلك لحظة بطعم الخريف ☕ جديد الموسم مستنيك في ${projectName}.`,
-  );
+  const make = (artifact: CreativeArtifact, value: string): CreativeVersion =>
+    ({ id: uid(), artifact, version: 1, value, source: "seed", createdAt: at });
+  const headline = make("headline", `${projectName}\nأهلًا بيكم`);
+  const body = make("body", postCopy(projectName, sell, 0));
   const image = make("image", IMAGE_STYLES[0]);
   return {
     versions: { headline: [headline], body: [body], image: [image] },
     selected: { headline: headline.id, body: body.id, image: image.id },
   };
 }
-
 export function creativeValue(project: Project, artifact: CreativeArtifact) {
   const list = project.creative.versions[artifact];
-  return (
-    list.find((version) => version.id === project.creative.selected[artifact]) ??
-    list.at(-1)
-  )?.value ?? "";
+  return (list.find((v) => v.id === project.creative.selected[artifact]) ?? list.at(-1))?.value ?? "";
 }
-
-function syncCreativeApproval(
-  project: Project,
-  artifact: CreativeArtifact,
-): Project {
+/** Any edit resets affected approvals (FR-069/FR-078, demo default: all material). */
+export function resetApprovals(project: Project, nodes?: string[]): Project {
   const next = structuredClone(project);
-  const node = artifact === "image" ? "visual" : "copy";
-  const item = next.approvals.find((approval) => approval.node === node);
-  if (item) {
-    item.description = creativeValue(next, artifact).replace(/\n/g, " ");
-    if (item.status === "approved") item.status = "in_review";
+  next.approvals = next.approvals.map((item) =>
+    item.status === "approved" && (!nodes || nodes.includes(item.node))
+      ? { ...item, status: "in_review" as ItemStatus, resolvedAt: undefined, scheduledAt: undefined }
+      : item);
+  if (next.approvals.some((i) => i.status !== "approved")) {
+    next.flow.scheduled = false;
+    if (next.stage === "published") next.stage = "approval";
   }
+  if (next.flow.adLaunch.status === "approved" || next.flow.adLaunch.status === "launched")
+    next.flow.adLaunch = { ...next.flow.adLaunch, status: "in_review", approvedAt: undefined };
+  next.plan.approvedVersion = 0;
   return next;
 }
-
-export function editCreative(
-  project: Project,
-  artifact: CreativeArtifact,
-  value: string,
-  source: CreativeVersion["source"] = "edit",
-): Project {
+function syncCreativeApproval(project: Project, artifact: CreativeArtifact): Project {
+  let next = structuredClone(project);
+  const value = creativeValue(next, artifact);
+  // Preview text == approval text (audit attack 4).
+  next.approvals = next.approvals.map((item, i) =>
+    i === 0
+      ? { ...item, copy: artifact === "body" ? value : item.copy, description: artifact === "body" ? value : item.description }
+      : item);
+  next = resetApprovals(next, [next.approvals[0]?.node ?? "post-1"]);
+  return next;
+}
+export function editCreative(project: Project, artifact: CreativeArtifact, value: string,
+  source: CreativeVersion["source"] = "edit"): Project {
   const trimmed = value.trim();
   if (!trimmed) return project;
   const list = project.creative.versions[artifact];
-  const next = {
+  const version: CreativeVersion = {
+    id: uid(), artifact, version: list.length + 1, value: trimmed, source,
+    createdAt: new Date().toISOString(),
+  };
+  const next: Project = {
     ...project,
     creative: {
-      versions: {
-        ...project.creative.versions,
-        [artifact]: [
-          ...list,
-          {
-            id: uid(),
-            artifact,
-            version: list.length + 1,
-            value: trimmed,
-            source,
-            createdAt: new Date().toISOString(),
-          },
-        ],
-      },
-      selected: { ...project.creative.selected, [artifact]: "" },
+      versions: { ...project.creative.versions, [artifact]: [...list, version] },
+      selected: { ...project.creative.selected, [artifact]: version.id },
     },
   };
-  next.creative.selected[artifact] =
-    next.creative.versions[artifact].at(-1)!.id;
   return syncCreativeApproval(next, artifact);
 }
-
-const REGENERATED: Record<CreativeArtifact, string[]> = {
-  headline: [
-    "Your day.\nA little too fast.",
-    "Make room.\nMake it autumn.",
-    "A warmer way\nto slow down.",
-  ],
-  body: [
-    "دوشة، مشاوير، وزحمة طول اليوم؟ خدلك لحظة مع مشروبك الخريفي المفضل.",
-    "جديد الموسم مستنيك: طعم دافي ووقت لنفسك في وسط الزحمة.",
-    "قهوة، صحبة، ومزاج خريفي. جديد الموسم مستنيك في وسط الزحمة.",
-  ],
-  image: [...IMAGE_STYLES],
-};
-
-export function regenerateCreative(
-  project: Project,
-  artifact: CreativeArtifact,
-): Project {
+export function regenerateCreative(project: Project, artifact: CreativeArtifact): Project {
+  const options: Record<CreativeArtifact, string[]> = {
+    headline: [`${project.name}\nتعالوا شوفوا بنفسكم`, `${project.name}\nتفاصيل تهمكم`],
+    body: [postCopy(project.name, project.flow.intake.sell, 1), postCopy(project.name, project.flow.intake.sell, 2)],
+    image: [...IMAGE_STYLES],
+  };
   const list = project.creative.versions[artifact];
-  const options = REGENERATED[artifact];
-  const value = options[list.length % options.length];
-  return editCreative(project, artifact, value, "regenerate");
+  return editCreative(project, artifact, options[artifact][list.length % options[artifact].length], "regenerate");
 }
-
-export function selectCreativeVersion(
-  project: Project,
-  artifact: CreativeArtifact,
-  id: string,
-): Project {
-  if (!project.creative.versions[artifact].some((version) => version.id === id))
-    return project;
-  const next = {
-    ...project,
-    creative: {
-      ...project.creative,
-      selected: { ...project.creative.selected, [artifact]: id },
-    },
-  };
-  return syncCreativeApproval(next, artifact);
+export function selectCreativeVersion(project: Project, artifact: CreativeArtifact, id: string): Project {
+  if (!project.creative.versions[artifact].some((v) => v.id === id)) return project;
+  return syncCreativeApproval(
+    { ...project, creative: { ...project.creative, selected: { ...project.creative.selected, [artifact]: id } } },
+    artifact);
 }
-
-export function waitingApprovals(project: Project) {
-  return project.approvals.filter((item) => item.status === "in_review");
-}
-
+export const waitingApprovals = (p: Project) => p.approvals.filter((i) => i.status === "in_review");
 export function projectStatus(project: Project): ItemStatus {
-  if (project.stage === "published") return "published";
+  if (project.flow.scheduled) return "published";
   if (waitingApprovals(project).length) return "in_review";
-  if (
-    project.approvals.length > 0 &&
-    project.approvals.every((item) => item.status === "approved")
-  )
-    return "approved";
+  if (project.approvals.length && project.approvals.every((i) => i.status === "approved" || i.status === "published")) return "approved";
   return "draft";
 }
-
-export interface Message {
-  id: string;
-  role: "user" | "agent";
-  text: string;
-  version?: number;
-  changed?: boolean;
-}
-export interface Conversation {
-  id: string;
-  title: string;
-  seed?: "planning" | "creative";
-  messages: Message[];
-  draft: string;
-}
-export interface PlanChange {
-  id: string;
-  text: string;
-  chatId: string;
-  chatTitle: string;
-  node: string;
-  version: number;
-  at: string;
-}
+export interface Message { id: string; role: "user" | "agent"; text: string; version?: number; changed?: boolean }
+export interface Conversation { id: string; title: string; seed?: "planning" | "creative"; messages: Message[]; draft: string }
+export interface PlanChange { id: string; text: string; chatId: string; chatTitle: string; node: string; version: number; at: string }
 export interface CampaignPlan {
-  version: number;
-  reel: boolean;
-  budget: number;
-  days: number;
-  approvedVersion: number;
-  language: OutputLanguage;
-  changes: PlanChange[];
+  version: number; reel: boolean; budget: number; days: number;
+  approvedVersion: number; language: OutputLanguage; changes: PlanChange[];
 }
-interface CanvasPoint {
-  x: number;
-  y: number;
-}
+interface CanvasPoint { x: number; y: number }
 export interface CanvasLayout {
   positions: Record<string, CanvasPoint>;
   viewport?: CanvasPoint & { zoom: number };
   size?: { width: number; height: number };
 }
 export const campaignCardPositions: Record<string, CanvasPoint> = {
-  overview: { x: 0, y: 0 },
-  strategy: { x: -350, y: -190 },
-  copy: { x: 0, y: -260 },
-  visual: { x: 350, y: -170 },
-  reel: { x: 350, y: 170 },
-  schedule: { x: 0, y: 250 },
+  overview: { x: 0, y: 0 }, strategy: { x: -350, y: -190 }, copy: { x: 0, y: -260 },
+  visual: { x: 350, y: -170 }, reel: { x: 350, y: 170 }, schedule: { x: 0, y: 250 },
   learning: { x: -350, y: 160 },
 };
 export interface Project {
-  id: string;
-  name: string;
-  campaign: string;
-  market: string;
-  brief: string;
-  createdAt: string;
-  activeChat: string;
-  chats: Conversation[];
-  plan: CampaignPlan;
-  canvasLayout: CanvasLayout;
-  stage: CampaignStage;
-  approvals: ApprovalItem[];
-  activity: ActivityStep[];
-  checklist: ChecklistState;
-  creative: CreativeState;
+  id: string; name: string; campaign: string; market: string; brief: string;
+  createdAt: string; activeChat: string; chats: Conversation[];
+  plan: CampaignPlan; canvasLayout: CanvasLayout; stage: CampaignStage;
+  approvals: ApprovalItem[]; activity: ActivityStep[]; checklist: ChecklistState;
+  creative: CreativeState; flow: FlowState;
 }
 export interface WorkspaceData {
-  schema: 1;
-  selectedProject: string;
-  projects: Project[];
-  accountType: AccountType;
-  displayName: string;
+  schema: 2; selectedProject: string; projects: Project[];
+  accountType: AccountType; displayName: string;
 }
-export const STORAGE_KEY = "daemon.workspace.v1";
-export const uid = () => crypto.randomUUID();
-export const money = (n: number) => `EGP ${n.toLocaleString("en-US")}`;
+export const STORAGE_KEY = "daemon.workspace.v2";
 
-export function createProject(
-  name: string,
-  brief: string,
-  language: OutputLanguage,
-  market = "Cairo, Egypt",
-): Project {
-  const chatId = uid();
-  const projectId = uid();
+export function splitCeiling(ceiling: number) {
+  // Example split only (not a price): 70/20/10, always sums to the ceiling.
+  const ads = Math.round(ceiling * 0.7);
+  const management = Math.round(ceiling * 0.2);
+  const production = Math.max(0, ceiling - ads - management);
+  return { ads, management, production };
+}
+export function defaultAssumptions(intake: IntakeState): Assumption[] {
+  return [
+    { id: uid(), label: "اللي بتبيعه", value: intake.sell || "لسه ما اتقالش — هنكتب من غير ادعاءات محددة", badge: intake.sell ? "from-you" : "assumption", detail: intake.sell ? "من إجابتك في الشات" : "محتاج تأكيد قبل النشر" },
+    { id: uid(), label: "الجمهور والمكان", value: intake.audience || "جمهور عام في مصر (افتراض)", badge: intake.audience ? "from-you" : "assumption", detail: intake.audience ? "من إجابتك في الشات" : "عدّله لو مش دقيق" },
+    { id: uid(), label: "هدف الحملة", value: intake.goal || "رسائل واستفسارات (افتراض)", badge: intake.goal ? "from-you" : "assumption", detail: intake.goal ? "من إجابتك في الشات" : "محتاج تأكيد" },
+    { id: uid(), label: "السقف الشهري", value: intake.ceiling ? `${money(intake.ceiling)} شامل الإعلانات والإدارة والإنتاج والضريبة` : "لسه ما اتحددش", badge: "from-you", detail: "رقمك انت، ومش هنتعداه" },
+    { id: uid(), label: "أرقام حسابك", value: "مفيش حساب مربوط في الديمو — مفيش أرقام حساب معروضة", badge: "from-account", detail: "الفترة: لا يوجد (محاكاة)" },
+    { id: uid(), label: "إشارة من السوق", value: "محتوى قصير بالعامية بيشد الانتباه على فيسبوك وإنستجرام", badge: "from-market", detail: "تاريخ البحث: تجريبي في الديمو · النطاق: مصر · قوة الدليل: استكشافية" },
+    { id: uid(), label: "استنتاجنا", value: "نبدأ بـ3 بوستات ونقيس الرسائل قبل ما نكبر", badge: "inference", detail: "السبب: سقفك وهدفك بيخلوا الاختبار الصغير أأمن" },
+  ];
+}
+function emptyFlow(sample = false): FlowState {
+  const intake: IntakeState = { step: 0, sell: "", audience: "", goal: "", ceiling: 0, skipped: [] };
   return {
-    id: projectId,
-    name,
-    campaign: `${name} campaign`,
-    market,
-    brief,
-    createdAt: new Date().toISOString(),
-    activeChat: chatId,
-    chats: [
-      { id: chatId, title: "Campaign planning", messages: [], draft: "" },
-    ],
-    plan: {
-      version: 1,
-      reel: false,
-      budget: 3000,
-      days: 14,
-      approvedVersion: 0,
-      language,
-      changes: [],
+    intake, assumptions: [], decisionConfirmed: false, sourcesUnlocked: false,
+    scheduled: false, sample,
+    adLaunch: {
+      status: "draft", account: "حساب إعلاناتك على Meta (مش مربوط في الديمو)",
+      creative: "بوست 1 المعتمد", targeting: "حسب الجمهور والمكان في بطاقة القرار",
+      startDate: "بعد موافقة الإطلاق", endDate: "نهاية دورة الـ30 يوم",
+      dailyCap: 0, totalCap: 0, destination: "رسائل صفحة فيسبوك / إنستجرام",
     },
-    canvasLayout: { positions: {} },
-    stage: "brief",
-    approvals: seedApprovals(projectId, 1),
-    activity: seedActivity(),
-    checklist: { seen: true, completed: [] },
-    creative: seedCreative(name),
+  };
+}
+export function createProject(name: string, brief = "", language: OutputLanguage = "Egyptian Arabic", market = "مصر"): Project {
+  const chatId = uid(), projectId = uid();
+  return {
+    id: projectId, name, campaign: `حملة ${name}`, market, brief,
+    createdAt: new Date().toISOString(), activeChat: chatId,
+    chats: [{ id: chatId, title: "بداية الحملة", messages: [], draft: "" }],
+    plan: { version: 1, reel: false, budget: 0, days: 30, approvedVersion: 0, language, changes: [] },
+    canvasLayout: { positions: {} }, stage: "brief",
+    approvals: seedApprovals(projectId, 1, name),
+    activity: seedActivity(), checklist: { seen: true, completed: [] },
+    creative: seedCreative(name), flow: emptyFlow(),
   };
 }
 export function initialWorkspace(): WorkspaceData {
-  const project = createProject(
-    "Morrow Coffee",
-    "Launch our autumn drinks with a warm, local Instagram campaign.",
-    "Egyptian Arabic",
-  );
-  project.id = "morrow-coffee";
-  project.approvals = project.approvals.map((item) => ({
-    ...item,
-    projectId: project.id,
-  }));
-  project.campaign = "Autumn launch";
-  project.chats[0].seed = "planning";
-  project.chats.push({
-    id: "creative-review",
-    title: "Creative review",
-    seed: "creative",
-    messages: [],
-    draft: "",
-  });
-  const second = createProject(
-    "Nile Bites",
-    "Launch a weekend brunch campaign with warm local copy.",
-    "Egyptian Arabic",
-  );
-  second.id = "nile-bites";
-  second.campaign = "Weekend brunch";
-  second.approvals = second.approvals.map((item) => ({
-    ...item,
-    projectId: second.id,
-  }));
-  return {
-    schema: 1,
-    selectedProject: project.id,
-    projects: [project, second],
-    accountType: "agency",
-    displayName: "North Studio",
+  // One clearly labelled scripted sample business (audit C8/A4-A6).
+  const p = createProject("كافيه النيل (مثال تجريبي)");
+  p.id = "sample-cafe";
+  p.campaign = "دورة تجريبية — بيانات عينة";
+  p.brief = "مثال تجريبي مكتوب مسبقًا لعرض الفلو، مش عميل حقيقي.";
+  p.flow.sample = true;
+  p.flow.intake = { step: 4, sell: "قهوة ومشروبات وحلويات", audience: "شباب وعائلات في مدينة نصر، القاهرة", goal: "رسائل واستفسارات عن المنيو", ceiling: 5000, skipped: [] };
+  p.flow.assumptions = defaultAssumptions(p.flow.intake);
+  p.flow.decisionConfirmed = true;
+  p.flow.sourcesUnlocked = true;
+  p.plan.budget = 5000;
+  p.stage = "approval";
+  p.approvals = seedApprovals(p.id, 1, "كافيه النيل", p.flow.intake.sell, "in_review");
+  p.creative = seedCreative("كافيه النيل", p.flow.intake.sell);
+  const split = splitCeiling(5000);
+  p.flow.adLaunch = {
+    ...p.flow.adLaunch, status: "in_review", totalCap: split.ads,
+    dailyCap: Math.round(split.ads / 14),
+    targeting: "مدينة نصر، القاهرة — 20 لـ45 سنة (مثال)",
   };
+  return { schema: 2, selectedProject: p.id, projects: [p], accountType: "business", displayName: "براندك" };
 }
-type StoredProject = Omit<
-  Project,
-  "canvasLayout" | "stage" | "approvals" | "activity" | "checklist" | "creative"
-> & {
-  canvasLayout?: unknown;
-  stage?: unknown;
-  approvals?: unknown;
-  activity?: unknown;
-  checklist?: unknown;
-  creative?: unknown;
-};
-
-function validProject(value: unknown): value is StoredProject {
-  if (!value || typeof value !== "object") return false;
-  const p = value as StoredProject;
-  return (
-    typeof p.id === "string" &&
-    typeof p.name === "string" &&
-    typeof p.campaign === "string" &&
-    Array.isArray(p.chats) &&
-    p.chats.length > 0 &&
-    p.chats.every(
-      (c) =>
-        typeof c.id === "string" &&
-        typeof c.title === "string" &&
-        Array.isArray(c.messages) &&
-        c.messages.every(
-          (m) =>
-            typeof m.text === "string" && ["agent", "user"].includes(m.role),
-        ),
-    ) &&
-    !!p.plan &&
-    Number.isInteger(p.plan.version) &&
-    p.plan.version > 0 &&
-    Number.isFinite(p.plan.budget) &&
-    p.plan.budget >= 100 &&
-    Number.isFinite(p.plan.days) &&
-    p.plan.days >= 7 &&
-    p.plan.days <= 90 &&
-    typeof p.plan.reel === "boolean" &&
-    Number.isInteger(p.plan.approvedVersion) &&
-    ["Egyptian Arabic", "Arabic", "English"].includes(p.plan.language) &&
-    Array.isArray(p.plan.changes)
-  );
-}
-
-function isCanvasPoint(value: unknown): value is CanvasPoint {
-  return (
-    value !== null &&
-    typeof value === "object" &&
-    "x" in value &&
-    "y" in value &&
-    Number.isFinite(value.x) &&
-    Number.isFinite(value.y)
-  );
-}
-
-function isStage(value: unknown): value is CampaignStage {
-  return (
-    typeof value === "string" &&
-    CAMPAIGN_STAGES.some((stage) => stage.id === value)
-  );
-}
-
-function isStatus(value: unknown): value is ItemStatus {
-  return typeof value === "string" && Object.hasOwn(STATUS_LABELS, value);
-}
-
-function isApprovals(value: unknown): value is ApprovalItem[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (item) =>
-        !!item &&
-        typeof item.id === "string" &&
-        typeof item.node === "string" &&
-        typeof item.title === "string" &&
-        typeof item.description === "string" &&
-        isStatus(item.status) &&
-        Number.isInteger(item.version),
-    )
-  );
-}
-
-function isActivity(value: unknown): value is ActivityStep[] {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (step) =>
-        !!step &&
-        typeof step.id === "string" &&
-        typeof step.role === "string" &&
-        typeof step.label === "string" &&
-        ["pending", "active", "done"].includes(step.state),
-    )
-  );
-}
-
-function readChecklist(value: unknown): ChecklistState {
-  if (
-    value &&
-    typeof value === "object" &&
-    Array.isArray((value as ChecklistState).completed)
-  )
-    return {
-      seen: true,
-      completed: (value as ChecklistState).completed.filter(
-        (step): step is string => typeof step === "string",
-      ),
-    };
-  return { seen: true, completed: [] };
-}
-
-function readCreative(value: unknown, projectName: string): CreativeState {
-  if (value && typeof value === "object") {
-    const candidate = value as CreativeState;
-    const artifacts: CreativeArtifact[] = ["headline", "body", "image"];
-    if (
-      artifacts.every(
-        (artifact) =>
-          Array.isArray(candidate.versions?.[artifact]) &&
-          candidate.versions[artifact].every(
-            (version) =>
-              version &&
-              typeof version.id === "string" &&
-              typeof version.value === "string" &&
-              Number.isInteger(version.version),
-          ) &&
-          typeof candidate.selected?.[artifact] === "string",
-      )
-    )
-      return candidate;
-  }
-  return seedCreative(projectName);
-}
-
-function readCanvasLayout(id: string, value?: unknown): CanvasLayout {
-  if (value === undefined) {
-    try {
-      value = JSON.parse(localStorage.getItem(`daemon.canvas.v1:${id}`) || "null");
-    } catch {
-      return { positions: {} };
-    }
-  }
-  const layout = value as Partial<CanvasLayout> | null;
-  const { viewport, size } = layout ?? {};
-  const validated: CanvasLayout = {
-    positions: Object.fromEntries(
-      Object.entries(layout?.positions ?? {}).filter(
-        ([id, point]) =>
-          Object.hasOwn(campaignCardPositions, id) && isCanvasPoint(point),
-      ),
-    ),
-  };
-  if (
-    isCanvasPoint(viewport) &&
-    Number.isFinite(viewport.zoom) &&
-    viewport.zoom >= 0.2 &&
-    viewport.zoom <= 1.6
-  ) {
-    validated.viewport = { x: viewport.x, y: viewport.y, zoom: viewport.zoom };
-  }
-  if (
-    size &&
-    Number.isFinite(size.width) &&
-    Number.isFinite(size.height) &&
-    size.width > 0 &&
-    size.height > 0
-  ) {
-    validated.size = { width: size.width, height: size.height };
-  }
-  return validated;
-}
-
 export function readWorkspace(): WorkspaceData {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    if (
-      value?.schema === 1 &&
-      Array.isArray(value.projects) &&
-      value.projects.length &&
-      value.projects.every(validProject)
-    ) {
-      const projects: Project[] = value.projects.map((project: StoredProject) => ({
-        ...project,
-        canvasLayout: readCanvasLayout(project.id, project.canvasLayout),
-        stage: isStage(project.stage) ? project.stage : "brief",
-        approvals: isApprovals(project.approvals)
-          ? project.approvals
-          : seedApprovals(project.id, project.plan.version),
-        activity: isActivity(project.activity)
-          ? project.activity
-          : seedActivity(),
-        checklist: readChecklist(project.checklist),
-        creative: readCreative(project.creative, project.name),
-      }));
-      return {
-        ...value,
-        projects,
-        selectedProject: projects.some((project) => project.id === value.selectedProject)
-          ? value.selectedProject
-          : projects[0].id,
-        accountType: value.accountType === "business" ? "business" : "agency",
-        displayName:
-          typeof value.displayName === "string"
-            ? value.displayName
-            : "Your workspace",
-      };
-    }
-  } catch {
-    /* A missing or incompatible snapshot falls back to the sample project. */
-  }
-  const sample = initialWorkspace();
-  return {
-    ...sample,
-    projects: sample.projects.map((project) => ({
-      ...project,
-      canvasLayout: readCanvasLayout(project.id),
-    })),
-  };
+    if (value?.schema === 2 && Array.isArray(value.projects) && value.projects.length &&
+        value.projects.every((p: Project) => p && p.id && p.name && Array.isArray(p.chats) && p.plan && p.flow && Array.isArray(p.approvals)))
+      return { ...value, accountType: "business" };
+  } catch { /* fall back to sample */ }
+  return initialWorkspace();
 }
-
-/** Deterministic, browser-local stand-in for the future agent endpoint. No network or publishing. */
-export function applyDemoRequest(project: Project, text: string): Project {
+export function completeStep(project: Project, step: string): Project {
+  if (project.checklist.completed.includes(step)) return project;
+  return { ...project, checklist: { ...project.checklist, completed: [...project.checklist.completed, step] } };
+}
+export function appendAgent(project: Project, chatId: string, text: string): Project {
   const next = structuredClone(project);
-  const chat =
-    next.chats.find((c) => c.id === next.activeChat) || next.chats[0];
-  const plan = next.plan;
-  const normalized = text.replace(/[٠-٩]/g, (x) =>
-    String("٠١٢٣٤٥٦٧٨٩".indexOf(x)),
-  );
-  const changes: string[] = [];
-  let node = "overview";
-  const reel = /reel|ريل/i.test(text);
-  if (reel) {
-    const remove = /remove|delete|حذف|احذف|شيل|الغ[يى]/i.test(text);
-    if (plan.reel === remove) {
-      plan.reel = !remove;
-      changes.push(remove ? "Product reel removed" : "Product reel added");
-      node = remove ? "overview" : "reel";
-    }
+  const chat = next.chats.find((c) => c.id === chatId) || next.chats[0];
+  chat.messages.push({ id: uid(), role: "agent", text }); chat.draft = "";
+  return next;
+}
+export function recordChange(project: Project, chatId: string, node: string, text: string): Project {
+  const next = structuredClone(project);
+  next.plan.version++; next.plan.approvedVersion = 0;
+  next.plan.changes.push({
+    id: uid(), text, chatId,
+    chatTitle: next.chats.find((c) => c.id === chatId)?.title || "بداية الحملة",
+    node, version: next.plan.version, at: new Date().toISOString(),
+  });
+  return next;
+}
+/** Intake answer handling (A1). Returns updated project; UI renders next question. */
+export function answerIntake(project: Project, answer: string, skipped = false): Project {
+  let next = structuredClone(project);
+  const intake = next.flow.intake;
+  const chat = next.chats.find((c) => c.id === next.activeChat) || next.chats[0];
+  const value = answer.trim();
+  if (!skipped && value) chat.messages.push({ id: uid(), role: "user", text: value });
+  if (skipped) {
+    chat.messages.push({ id: uid(), role: "user", text: "مش عارف / تخطي" });
+    intake.skipped.push(["sell", "audience", "goal", "ceiling"][intake.step]);
   }
-  const budget = normalized.match(
-    /(?:budget|ميزاني[ةه]?|الصرف)(?:\s|\p{L}|[:=])*?([\d,]+)/iu,
-  );
+  if (intake.step === 0 && !skipped) intake.sell = value;
+  if (intake.step === 1 && !skipped) { intake.audience = value; next.market = value; }
+  if (intake.step === 2 && !skipped) intake.goal = value;
+  if (intake.step === 3 && !skipped) {
+    const amount = Number(value.replace(/[^\d]/g, ""));
+    if (amount >= 100) { intake.ceiling = amount; next.plan.budget = amount; }
+  }
+  intake.step = Math.min(4, intake.step + 1);
+  if (intake.step >= 4) {
+    next.flow.assumptions = defaultAssumptions(intake);
+    next.stage = "strategy";
+    const split = splitCeiling(intake.ceiling || 5000);
+    next.flow.adLaunch.totalCap = split.ads;
+    next.flow.adLaunch.dailyCap = Math.round(split.ads / 14);
+    next.approvals = seedApprovals(next.id, next.plan.version, next.name, intake.sell);
+    next.creative = seedCreative(next.name, intake.sell);
+    chat.messages.push({ id: uid(), role: "agent", text: "تمام. دي الافتراضات اللي هنشتغل عليها وبطاقة القرار قبل أي دفع. عدّل أي افتراض، وبعد تأكيدك هنجهز البوستات للمراجعة. الأرقام مثال للعرض، مش سعر نهائي." });
+  }
+  chat.draft = "";
+  next = completeStep(next, "intake");
+  return next;
+}
+export function confirmDecision(project: Project): Project {
+  let next = structuredClone(project);
+  next.flow.decisionConfirmed = true;
+  next.flow.sourcesUnlocked = true; // demo payment step (FR-030/UC-02)
+  next.stage = "approval";
+  next.approvals = next.approvals.map((i) => ({ ...i, status: "in_review" as ItemStatus }));
+  next.flow.adLaunch.status = "in_review";
+  next = completeStep(next, "decision");
+  return appendAgent(next, next.activeChat,
+    "اتأكدت بطاقة القرار (محاكاة دفع في الديمو، ومفيش فلوس اتحركت). المصادر الكاملة اتفتحت، والبوستات جاهزة لموافقتك بوست بوست أو كلها مرة واحدة. إطلاق الإعلانات لسه محتاج موافقة لوحده.");
+}
+export type ApprovalDecision = "approve" | "reject" | "edit";
+export function decideApproval(project: Project, itemId: string, decision: ApprovalDecision, text?: string): Project {
+  let next = structuredClone(project);
+  const item = next.approvals.find((a) => a.id === itemId);
+  if (!item) return next;
+  if (decision === "approve") {
+    // Guard C1: only in-review (produced) items can be approved.
+    if (item.status !== "in_review") return next;
+    item.status = "approved"; item.resolvedAt = new Date().toISOString();
+    next = completeStep(next, "approve");
+  } else if (decision === "reject") {
+    if (item.status !== "in_review") return next;
+    const reason = (text || "").trim() || "محتاج تعديل";
+    item.rejectReason = reason;
+    item.roundsLeft = Math.max(0, (item.roundsLeft ?? 2) - 1);
+    item.copy = `${item.copy || item.description}\n(اتعدل حسب ملاحظتك: ${reason})`;
+    item.description = item.copy;
+    item.status = "in_review"; item.resolvedAt = undefined;
+    next = appendAgent(next, next.activeChat,
+      `تمام، عدّلنا ${item.title} حسب سبب الرفض. دي جولة تعديل اتحسبت، وفاضل ${item.roundsLeft} من 2. أخطاء Daemon نفسها ما بتتحسبش من جولاتك.`);
+  } else if (text?.trim()) {
+    item.copy = text.trim(); item.description = text.trim();
+    if (item.status === "approved") { item.status = "in_review"; item.resolvedAt = undefined; }
+    next.flow.scheduled = false;
+    next = appendAgent(next, next.activeChat,
+      "راجعت تعديلك. أي تعديل بعد الموافقة بيرجع البوست للمراجعة ومحتاج موافقة جديدة قبل النشر، عشان اللي يتنشر يكون اللي شفته بالظبط.");
+  }
+  next = recordChange(next, next.activeChat, item.node,
+    decision === "approve" ? `${item.title} اتوافق عليه` :
+    decision === "reject" ? `${item.title} اترفض واتعدل` : `${item.title} اتعدل`);
+  if (next.approvals.every((a) => a.status === "approved")) next.plan.approvedVersion = next.plan.version;
+  return next;
+}
+export function approveAllPosts(project: Project): Project {
+  // Approve-all covers content posts only, never ad launch (FR-065/076).
+  let next = structuredClone(project);
+  let changed = false;
+  next.approvals = next.approvals.map((i) => {
+    if (i.status === "in_review") { changed = true; return { ...i, status: "approved" as ItemStatus, resolvedAt: new Date().toISOString() }; }
+    return i;
+  });
+  if (changed) next = completeStep(next, "approve");
+  return next;
+}
+export function scheduleApprovedPosts(project: Project): Project {
+  // Re-check at click time (C1): every post must be approved right now.
+  if (!project.approvals.length || !project.approvals.every((i) => i.status === "approved")) return project;
+  const next = structuredClone(project);
+  next.flow.scheduled = true; next.stage = "published";
+  next.approvals = next.approvals.map((i) => ({ ...i, status: "published" as ItemStatus, scheduledAt: "حسب الجدول المعتمد (محاكاة)" }));
+  return appendAgent(next, next.activeChat,
+    "اتجدولت البوستات المعتمدة (محاكاة — مفيش حساب مربوط ومفيش نشر حقيقي). ده ما شغّلش أي إعلان؛ إطلاق الإعلانات له بطاقة وموافقة لوحده.");
+}
+export const publishCampaign = scheduleApprovedPosts;
+export function approveAdLaunch(project: Project): Project {
+  if (project.flow.adLaunch.status !== "in_review") return project;
+  if (!project.approvals.some((i) => i.status === "approved" || i.status === "published")) return project;
+  const next = structuredClone(project);
+  next.flow.adLaunch.status = "launched";
+  next.flow.adLaunch.approvedAt = new Date().toISOString();
+  return appendAgent(next, next.activeChat,
+    "اتوافق على إطلاق الإعلان لوحده (محاكاة — مفيش صرف حقيقي). أي تغيير صرف بعد كده هيرجعلك لموافقة جديدة.");
+}
+/** Propose, never silently apply, plan changes (C5). */
+export function proposeChange(project: Project, change: PendingChange): Project {
+  const next = structuredClone(project);
+  next.flow.pendingChange = change;
+  return appendAgent(next, next.activeChat,
+    `اقتراح تغيير: ${change.label} من ${change.before} لـ ${change.after}. مش هيتطبق غير بتأكيدك، ولو اتطبق الموافقات المتأثرة هترجع للمراجعة.`);
+}
+export function confirmPendingChange(project: Project): Project {
+  const pending = project.flow.pendingChange;
+  if (!pending) return project;
+  let next = structuredClone(project);
+  if (pending.kind === "budget" && pending.amount) {
+    next.plan.budget = pending.amount; next.flow.intake.ceiling = pending.amount;
+    const split = splitCeiling(pending.amount);
+    next.flow.adLaunch.totalCap = split.ads;
+    next.flow.adLaunch.dailyCap = Math.round(split.ads / 14);
+  }
+  if (pending.kind === "days" && pending.days) next.plan.days = pending.days;
+  if (pending.kind === "language" && pending.language) next.plan.language = pending.language;
+  if (pending.kind === "reel") next.plan.reel = Boolean(pending.enabled);
+  next.flow.pendingChange = undefined;
+  next = resetApprovals(next);
+  next = recordChange(next, next.activeChat, "overview", `${pending.label}: ${pending.before} ← ${pending.after}`);
+  return appendAgent(next, next.activeChat,
+    "اتطبق التغيير بعد تأكيدك، والموافقات المتأثرة رجعت للمراجعة. مفيش نشر أو صرف على نسخة ما شفتهاش.");
+}
+export function cancelPendingChange(project: Project): Project {
+  const next = structuredClone(project);
+  next.flow.pendingChange = undefined;
+  return appendAgent(next, next.activeChat, "تمام، ما طبّقناش التغيير.");
+}
+const arabicDigits = (s: string) => s.replace(/[٠-٩]/g, (x) => String("٠١٢٣٤٥٦٧٨٩".indexOf(x)));
+export function applyDemoRequest(project: Project, text: string): Project {
+  const normalized = arabicDigits(text);
+  const chatId = project.activeChat;
+  const withUser = (p: Project) => {
+    const n = structuredClone(p);
+    const c = n.chats.find((x) => x.id === chatId) || n.chats[0];
+    c.messages.push({ id: uid(), role: "user", text }); c.draft = "";
+    return n;
+  };
+  if (project.flow.intake.step < 4) return answerIntake(project, text);
+  const budget = normalized.match(/(?:budget|ميزاني[ةه]?|سقف|الصرف)(?:\s|\p{L}|[:=])*?([\d,]+)/iu);
   if (budget) {
     const amount = Number(budget[1].replace(/,/g, ""));
-    if (amount >= 100 && amount <= 1000000 && amount !== plan.budget) {
-      plan.budget = amount;
-      changes.push(`Ad budget set to ${money(amount)}`);
-      node = "overview";
-    }
+    if (amount >= 100 && amount <= 1000000 && amount !== project.plan.budget)
+      return proposeChange(withUser(project), {
+        kind: "budget", label: "السقف الشهري الشامل", amount,
+        before: money(project.plan.budget), after: money(amount),
+      });
   }
   const duration = normalized.match(/(\d+)\s*(?:days|يوم|أيام)/i);
   if (duration) {
     const days = Number(duration[1]);
-    if (days >= 7 && days <= 90 && days !== plan.days) {
-      plan.days = days;
-      changes.push(`Schedule changed to ${days} days`);
-      node = "schedule";
-    }
+    if (days >= 7 && days <= 90 && days !== project.plan.days)
+      return proposeChange(withUser(project), {
+        kind: "days", label: "مدة الدورة", days,
+        before: `${project.plan.days} يوم`, after: `${days} يوم`,
+      });
   }
-  let language: OutputLanguage | undefined;
-  if (/language|output|لغ[ةه]|المخرجات|اكتب/i.test(text)) {
-    if (/egyptian|مصري/i.test(text)) language = "Egyptian Arabic";
-    else if (/english|إنجليزي|انجليزي/i.test(text)) language = "English";
-    else if (/arabic|عربي|عربية/i.test(text)) language = "Arabic";
-    if (language && language !== plan.language) {
-      plan.language = language;
-      changes.push(`Output language changed to ${language}`);
-      node = "copy";
-    }
+  if (/reel|ريل/i.test(text)) {
+    const remove = /remove|delete|حذف|احذف|شيل|الغ[يى]/i.test(text);
+    if (!remove && !project.plan.reel)
+      return appendAgent(withUser(project), chatId,
+        "الريل شغل إضافي بره الباقة: سعره وعدد محاولاته بيتحددوا ويتوافق عليهم قبل الإنتاج، فمش هضيفه بضغطة واحدة.");
+    if (remove && project.plan.reel)
+      return proposeChange(withUser(project), {
+        kind: "reel", label: "الريل الإضافي", enabled: false, before: "موجود", after: "متشال",
+      });
   }
-  if (chat.title === "New chat")
-    chat.title = reel
-      ? "Reel direction"
-      : budget
-        ? "Budget adjustments"
-        : "Campaign updates";
-  let response: string;
-  if (changes.length) {
-    plan.version++;
-    plan.changes.push({
-      id: uid(),
-      text: changes.join(" · "),
-      chatId: chat.id,
-      chatTitle: chat.title,
-      node,
-      version: plan.version,
-      at: new Date().toISOString(),
-    });
-    response = `${changes.join(". ")}. The shared plan, campaign map and outputs are updated across all project conversations.`;
-    if (reel && plan.reel)
-      response += ` The schedule includes the reel; ad spend is ${money(plan.budget)}.`;
-  } else if (reel)
-    response = plan.reel
-      ? "The product reel is already in the shared plan. Open its storyboard from Project outputs."
-      : "There is no reel in the current plan. Ask to add one to see it in the workspace.";
-  else
-    response =
-      "Your message is saved to this conversation. This local demo can add or remove a reel, update the budget, change the duration (7–90 days), and switch the output language. Try “Add a product reel” or “Make the campaign 21 days”. A connected agent will handle open-ended requests later.";
-  chat.messages.push(
-    { id: uid(), role: "user", text },
-    {
-      id: uid(),
-      role: "agent",
-      text: response,
-      version: plan.version,
-      changed: changes.length > 0,
-    },
-  );
-  chat.draft = "";
-  return next;
+  if (/language|output|لغ[ةه]|اكتب/i.test(text)) {
+    const language: OutputLanguage | undefined =
+      /egyptian|مصري/i.test(text) ? "Egyptian Arabic" :
+      /english|إنجليزي|انجليزي/i.test(text) ? "English" :
+      /arabic|عربي/i.test(text) ? "Arabic" : undefined;
+    if (language && language !== project.plan.language)
+      return proposeChange(withUser(project), {
+        kind: "language", label: "لغة المخرجات", language,
+        before: project.plan.language, after: language,
+      });
+  }
+  return appendAgent(withUser(project), chatId,
+    "رسالتك اتسجلت. أنا الموديل الأساسي اللي بتكلمه، وبشتغل في التسويق والحملة وحسابك بس. جرّب تطلب تغيير السقف أو المدة، وهقترحه عليك قبل ما يطبق. دي محاكاة تجريبية.");
 }
-
-/** Phase 1 helpers: all mutations return a new project so views stay in sync. */
 export function startSequence(project: Project, chatId: string, text: string): Project {
   const next = structuredClone(project);
   const chat = next.chats.find((c) => c.id === chatId) || next.chats[0];
-  chat.messages.push({ id: uid(), role: "user", text });
-  chat.draft = "";
-  next.stage = "brief";
-  next.activity = seedActivity().map((step, index) =>
-    index === 0
-      ? { ...step, state: "active" as const, startedAt: new Date().toISOString() }
-      : step,
-  );
+  chat.messages.push({ id: uid(), role: "user", text }); chat.draft = "";
+  next.activity = seedActivity().map((s, i) => i === 0 ? { ...s, state: "active" as const, startedAt: new Date().toISOString() } : s);
   return next;
 }
-
-export function applyBeat(
-  project: Project,
-  chatId: string,
-  index: number,
-  finalText?: string,
-): Project {
+export function applyBeat(project: Project, chatId: string, index: number, finalText?: string): Project {
   const beat = DEMO_BEATS[index];
   if (!beat) return project;
   const next = structuredClone(project);
   const final = index === DEMO_BEATS.length - 1;
-  const now = new Date().toISOString();
-  next.activity = DEMO_BEATS.map((_, position) => {
-    const step = next.activity[position] ?? {
-      id: DEMO_BEATS[position].role,
-      role: DEMO_BEATS[position].role,
-      label: DEMO_BEATS[position].label,
-      state: "pending" as const,
-    };
-    return {
-      ...step,
-      state:
-        position < index
-          ? "done"
-          : position === index
-            ? final
-              ? "done"
-              : "active"
-            : "pending",
-      ...(position <= index && !step.startedAt ? { startedAt: now } : {}),
-      ...(position < index || (position === index && final)
-        ? { finishedAt: now }
-        : {}),
-    };
-  });
-  next.stage = beat.stage;
-  for (const [node, status] of Object.entries(beat.nodes ?? {})) {
-    const item = next.approvals.find((approval) => approval.node === node);
-    if (item) item.status = status;
+  next.activity = DEMO_BEATS.map((b, i) => ({
+    id: b.role + b.label, role: b.role, label: b.label,
+    state: i < index || (i === index && final) ? "done" as const : i === index ? "active" as const : "pending" as const,
+  }));
+  if (final) {
+    next.stage = "approval";
+    next.approvals = next.approvals.map((i) => ({ ...i, status: "in_review" as ItemStatus }));
+    next.flow.adLaunch.status = "in_review";
   }
   const chat = next.chats.find((c) => c.id === chatId) || next.chats[0];
-  chat.messages.push({
-    id: uid(),
-    role: "agent",
-    text: final && finalText ? finalText : beat.text,
-  });
-  chat.draft = "";
-  if (final) next.checklist = completeStep(next, "goal").checklist;
+  chat.messages.push({ id: uid(), role: "agent", text: final && finalText ? finalText : beat.text });
   return next;
 }
-
-export function completeStep(project: Project, step: string): Project {
-  if (project.checklist.completed.includes(step)) return project;
-  return {
-    ...project,
-    checklist: {
-      ...project.checklist,
-      completed: [...project.checklist.completed, step],
-    },
-  };
-}
-
-export function appendAgent(project: Project, chatId: string, text: string): Project {
-  const next = structuredClone(project);
-  const chat = next.chats.find((c) => c.id === chatId) || next.chats[0];
-  chat.messages.push({ id: uid(), role: "agent", text });
-  chat.draft = "";
-  return next;
-}
-
-export function recordChange(
-  project: Project,
-  chatId: string,
-  node: string,
-  text: string,
-): Project {
-  const next = structuredClone(project);
-  next.plan.version++;
-  next.plan.approvedVersion = 0;
-  next.plan.changes.push({
-    id: uid(),
-    text,
-    chatId,
-    chatTitle: next.chats.find((c) => c.id === chatId)?.title || "Campaign planning",
-    node,
-    version: next.plan.version,
-    at: new Date().toISOString(),
-  });
-  return next;
-}
-
-export type ApprovalDecision = "approve" | "reject" | "edit";
-
-export function decideApproval(
-  project: Project,
-  itemId: string,
-  decision: ApprovalDecision,
-  text?: string,
-): Project {
-  let next = structuredClone(project);
-  const item = next.approvals.find((approval) => approval.id === itemId);
-  if (!item) return next;
-  if (decision === "approve") {
-    item.status = "approved";
-    item.resolvedAt = new Date().toISOString();
-    next = completeStep(next, "approve");
-  } else if (decision === "reject") {
-    item.status = "draft";
-    item.resolvedAt = undefined;
-    item.description = `${item.description} — needs another pass`;
-  } else if (text?.trim()) {
-    item.description = text.trim();
-  }
-  next = recordChange(
-    next,
-    next.activeChat,
-    item.node,
-    decision === "approve"
-      ? `${item.title} approved`
-      : decision === "reject"
-        ? `${item.title} sent back for revision`
-        : `${item.title} edited`,
-  );
-  if (next.approvals.every((approval) => approval.status === "approved"))
-    next.plan.approvedVersion = next.plan.version;
-  return next;
-}
-
-export function publishCampaign(project: Project): Project {
-  const next = structuredClone(project);
-  next.stage = "published";
-  next.approvals = next.approvals.map((item) =>
-    item.status === "approved" || item.status === "published"
-      ? { ...item, status: "published" as ItemStatus }
-      : item,
-  );
-  next.plan.approvedVersion = next.plan.version;
-  return next;
-}
-
-/** Applies only validated, allow-listed fields returned by the live agent. */
-export function applyLiveChanges(
-  project: Project,
-  changes: LiveChange[],
-): Project {
-  let next = structuredClone(project);
-  const notes: string[] = [];
+export function applyLiveChanges(project: Project, changes: LiveChange[]): Project {
+  // Live-agent changes become proposals, never silent applies (C5/FR-027).
+  let next = project;
   for (const change of changes) {
     if (!change || typeof change !== "object") continue;
-    switch (change.kind) {
-      case "budget": {
-        const amount = Number(change.amount);
-        if (
-          Number.isFinite(amount) &&
-          amount >= 100 &&
-          amount <= 1000000 &&
-          Math.round(amount) !== next.plan.budget
-        ) {
-          next.plan.budget = Math.round(amount);
-          notes.push(`Ad budget set to ${money(next.plan.budget)}`);
-        }
-        break;
-      }
-      case "days": {
-        const days = Number(change.days);
-        if (
-          Number.isInteger(days) &&
-          days >= 7 &&
-          days <= 90 &&
-          days !== next.plan.days
-        ) {
-          next.plan.days = days;
-          notes.push(`Schedule changed to ${days} days`);
-        }
-        break;
-      }
-      case "language": {
-        const languages: OutputLanguage[] = [
-          "Egyptian Arabic",
-          "Arabic",
-          "English",
-        ];
-        if (
-          languages.includes(change.language) &&
-          change.language !== next.plan.language
-        ) {
-          next.plan.language = change.language;
-          notes.push(`Output language changed to ${change.language}`);
-        }
-        break;
-      }
-      case "reel": {
-        if (typeof change.enabled === "boolean" && change.enabled !== next.plan.reel) {
-          next.plan.reel = change.enabled;
-          notes.push(change.enabled ? "Product reel added" : "Product reel removed");
-        }
-        break;
-      }
-      case "copy": {
-        const lines = Array.isArray(change.lines)
-          ? change.lines
-              .filter((line) => typeof line === "string" && line.trim())
-              .slice(0, 5)
-              .map((line) => line.trim().slice(0, 200))
-          : [];
-        if (lines.length) {
-          next = editCreative(next, "body", lines[0], "live");
-          if (lines[1]) next = editCreative(next, "headline", lines[1], "live");
-          const item = next.approvals.find((approval) => approval.node === "copy");
-          if (item) {
-            item.description = lines.join(" · ");
-            item.status = "in_review";
-          }
-          notes.push("Ad copy refreshed");
-        }
-        break;
-      }
-      case "visual": {
-        if (typeof change.description === "string" && change.description.trim()) {
-          const description = change.description.trim().slice(0, 300);
-          const style = /night|evening|dark/i.test(description)
-            ? IMAGE_STYLES[2]
-            : /sunset|warm|golden/i.test(description)
-              ? IMAGE_STYLES[1]
-              : IMAGE_STYLES[0];
-          next = editCreative(next, "image", style, "live");
-          const item = next.approvals.find(
-            (approval) => approval.node === "visual",
-          );
-          if (item) {
-            item.description = description;
-            item.status = "in_review";
-          }
-          notes.push("Visual direction refreshed");
-        }
-        break;
-      }
+    if (change.kind === "budget" && Number.isFinite(change.amount))
+      next = proposeChange(next, { kind: "budget", label: "السقف الشهري الشامل", amount: Math.round(change.amount), before: money(next.plan.budget), after: money(change.amount) });
+    else if (change.kind === "days" && Number.isInteger(change.days))
+      next = proposeChange(next, { kind: "days", label: "مدة الدورة", days: change.days, before: `${next.plan.days} يوم`, after: `${change.days} يوم` });
+    else if (change.kind === "language")
+      next = proposeChange(next, { kind: "language", label: "لغة المخرجات", language: change.language, before: next.plan.language, after: change.language });
+    else if (change.kind === "reel" && change.enabled)
+      next = appendAgent(next, next.activeChat, "الريل شغل إضافي بسعر وموافقة قبل الإنتاج، فمش هيتضاف تلقائيًا.");
+    else if (change.kind === "copy" && change.lines?.length) {
+      next = editCreative(next, "body", change.lines[0], "live");
+      if (change.lines[1]) next = editCreative(next, "headline", change.lines[1], "live");
+    } else if (change.kind === "visual" && change.description?.trim()) {
+      const style = /night|evening|dark/i.test(change.description) ? IMAGE_STYLES[2]
+        : /sunset|warm|golden/i.test(change.description) ? IMAGE_STYLES[1] : IMAGE_STYLES[0];
+      next = editCreative(next, "image", style, "live");
     }
   }
-  if (notes.length)
-    next = recordChange(next, next.activeChat, "overview", notes.join(" · "));
   return next;
 }
-
-export function applyLiveResult(
-  project: Project,
-  chatId: string,
-  text: string,
-  result: LiveResult,
-): Project {
-  const next = applyLiveChanges(project, result.changes);
+export function applyLiveResult(project: Project, chatId: string, text: string, result: LiveResult): Project {
+  let next = structuredClone(project);
   const chat = next.chats.find((c) => c.id === chatId) || next.chats[0];
-  chat.messages.push(
-    { id: uid(), role: "user", text },
-    {
-      id: uid(),
-      role: "agent",
-      text: result.reply,
-      version: next.plan.version,
-      changed: result.changes.length > 0,
-    },
-  );
+  chat.messages.push({ id: uid(), role: "user", text }, { id: uid(), role: "agent", text: result.reply, changed: result.changes.length > 0 });
   chat.draft = "";
+  next = applyLiveChanges(next, result.changes);
   return next;
 }

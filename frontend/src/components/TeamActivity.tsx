@@ -1,40 +1,46 @@
 import { Check, Loader2 } from "lucide-react";
 import type { ActivityStep } from "../data/workspace";
 
-const STATE_LABELS: Record<ActivityStep["state"], string> = {
-  pending: "Waiting",
-  active: "Working",
-  done: "Done",
-};
-
+/**
+ * One client-facing line only. Internal specialist roles are
+ * never shown to the business owner —
+ * the owner talks to a single agent voice.
+ */
 export function TeamActivity({ steps }: { steps: ActivityStep[] }) {
-  const working = steps.some((step) => step.state === "active");
+  if (!steps.length) return null;
+  const done = steps.every((step) => step.state === "done");
   return (
     <section
       className="dc-activity"
-      aria-label="Team activity"
+      aria-label="Plan preparation status"
       aria-live="polite"
     >
       <div className="dc-activity-head">
-        <span className="dc-kicker">TEAM AT WORK</span>
-        <span className="dc-activity-live">{working ? "Working…" : "Complete"}</span>
+        <span className="dc-activity-dot" aria-hidden="true">
+          {done ? (
+            <Check size={11} />
+          ) : (
+            <Loader2 size={11} className="dc-spin" />
+          )}
+        </span>
+        <span>
+          {done ? (
+            <>
+              Your plan is ready for your review ·{" "}
+              <span dir="rtl" lang="ar">
+                خطتك جاهزة للمراجعة
+              </span>
+            </>
+          ) : (
+            <>
+              Preparing your plan ·{" "}
+              <span dir="rtl" lang="ar">
+                بنجهز خطتك
+              </span>
+            </>
+          )}
+        </span>
       </div>
-      <ol>
-        {steps.map((step) => (
-          <li key={step.id} className={`is-${step.state}`}>
-            <span className="dc-activity-dot" aria-hidden="true">
-              {step.state === "done" ? (
-                <Check size={11} />
-              ) : step.state === "active" ? (
-                <Loader2 size={11} className="dc-spin" />
-              ) : null}
-            </span>
-            <strong>{step.role}</strong>
-            <span className="dc-activity-label">{step.label}</span>
-            <span className="dc-activity-state">{STATE_LABELS[step.state]}</span>
-          </li>
-        ))}
-      </ol>
     </section>
   );
 }

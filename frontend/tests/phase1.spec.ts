@@ -30,12 +30,12 @@ test("1.2 progress bar is visible in every view and advances", async ({ page }) 
   await expect(progress).toBeVisible();
   await expect(progress.locator(".is-current")).toContainText("Brief");
 
-  for (const name of [/Campaign map/, /Ad preview/, /Approvals/]) {
+  for (const name of [/خريطة الحملة/, /معاينة البوست/, /الموافقات/]) {
     await page.getByRole("button", { name }).click();
     await expect(progress).toBeVisible();
   }
 
-  await page.getByRole("button", { name: /^Chat/ }).click();
+  await page.getByRole("button", { name: /الشات/ }).click();
   await kickoff(page);
   await expect(progress.locator(".is-current")).toContainText("Approval");
 });
@@ -54,7 +54,7 @@ test("1.3 kickoff shows named roles finishing into real artifacts", async ({
   await expect(activity.locator("li.is-active")).not.toHaveCount(0);
   await expect(activity.locator("li.is-done")).toHaveCount(5, { timeout: 20000 });
 
-  await page.getByRole("button", { name: /Approvals/ }).click();
+  await page.getByRole("button", { name: /الموافقات/ }).click();
   await expect(page.locator(".dc-approval-count")).toHaveText("4 waiting");
 });
 
@@ -62,12 +62,12 @@ test("1.1 approvals are decided in place and the count updates everywhere", asyn
   page,
 }) => {
   await kickoff(page);
-  await page.getByRole("button", { name: /Approvals/ }).click();
+  await page.getByRole("button", { name: /الموافقات/ }).click();
   const count = page.locator(".dc-approval-count");
   await expect(count).toHaveText("4 waiting");
 
   const cards = page.locator(".dc-approval-list .dc-approval-card");
-  await cards.first().getByRole("button", { name: /Approve/ }).click();
+  await cards.first().getByRole("button", { name: /^موافقة$/ }).click();
   await expect(count).toHaveText("3 waiting");
 
   await page
@@ -119,18 +119,18 @@ test("1.5 guided checklist ticks off and stays dismissed for the session", async
   await kickoff(page);
   await expect(checklist).toContainText("1 of 3 done");
 
-  await page.getByRole("button", { name: /^Chat/ }).click();
+  await page.getByRole("button", { name: /الشات/ }).click();
   await checklist.getByRole("button", { name: "See the ad" }).click();
-  await page.getByRole("button", { name: /^Chat/ }).click();
+  await page.getByRole("button", { name: /الشات/ }).click();
   await expect(checklist).toContainText("2 of 3 done");
 
-  await page.getByRole("button", { name: /Approvals/ }).click();
+  await page.getByRole("button", { name: /الموافقات/ }).click();
   await page
     .locator(".dc-approval-list .dc-approval-card")
     .first()
-    .getByRole("button", { name: /Approve/ })
+    .getByRole("button", { name: /^موافقة$/ })
     .click();
-  await page.getByRole("button", { name: /^Chat/ }).click();
+  await page.getByRole("button", { name: /الشات/ }).click();
   await expect(checklist).toContainText("3 of 3 done");
 
   await page.getByRole("button", { name: "Dismiss the guided checklist" }).click();
@@ -144,23 +144,23 @@ test("publishing completes the flow and reset restores the sample project", asyn
 }) => {
   const progress = page.getByRole("navigation", { name: "Campaign progress" });
   await kickoff(page);
-  await page.getByRole("button", { name: /Approvals/ }).click();
+  await page.getByRole("button", { name: /الموافقات/ }).click();
 
   for (let remaining = 4; remaining > 0; remaining--) {
     await page
       .locator(".dc-approval-list .dc-approval-card")
       .first()
-      .getByRole("button", { name: /Approve/ })
+      .getByRole("button", { name: /^موافقة$/ })
       .click();
     await expect(page.locator(".dc-approval-count")).toHaveText(
       `${remaining - 1} waiting`,
     );
   }
-  await page.getByRole("button", { name: "Publish campaign" }).click();
+  await page.getByRole("button", { name: /جدولة البوستات/ }).click();
   await expect(page.locator(".dc-toolbar .dc-status-badge")).toHaveText(
-    "Published",
+    "اتجدول",
   );
-  await expect(progress.locator(".is-current")).toContainText("Published");
+  await expect(progress.locator(".is-current")).toContainText("اتجدول");
 
   await page.getByRole("button", { name: "Reset demo" }).click();
   await expect(progress.locator(".is-current")).toContainText("Brief");

@@ -37,8 +37,8 @@ import type { PreviewFormat } from "../components/CampaignPreview";
 import { ProgressBar } from "../components/ProgressBar";
 import { ApprovalsInbox } from "../components/ApprovalsInbox";
 import { TryItChecklist } from "../components/TryItChecklist";
-import { TeamActivity } from "../components/TeamActivity";
 import { ResultsDashboard } from "../components/ResultsDashboard";
+import { IntakePanel, AssumptionsPanel, DecisionCard, PendingChangeCard, AdLaunchCard } from "../components/FlowPanels";
 import { quickActions } from "../components/quickActions";
 import type { QuickAction } from "../components/quickActions";
 import { useWorkspace } from "../state/WorkspaceProvider";
@@ -46,21 +46,21 @@ import { askAgent } from "../data/liveAgent";
 import type { LiveResult } from "../data/workspace";
 import {
   applyDemoRequest,
-  applyLiveChanges,
   applyLiveResult,
   editCreative,
   regenerateCreative,
   selectCreativeVersion,
   appendAgent,
-  applyBeat,
   createProject,
-  isKickoff,
   projectStatus,
-  recordChange,
-  startSequence,
   uid,
   waitingApprovals,
-  DEMO_BEATS,
+  answerIntake,
+  confirmDecision,
+  approveAllPosts,
+  approveAdLaunch,
+  confirmPendingChange,
+  cancelPendingChange,
 } from "../data/workspace";
 import type { OutputLanguage, Project } from "../data/workspace";
 
@@ -71,106 +71,29 @@ const CampaignMap = lazy(() =>
   })),
 );
 function NewProjectDialog({
-  open,
-  close,
-  onCreate,
-}: {
-  open: boolean;
-  close: () => void;
-  onCreate: (project: Project) => void;
-}) {
+  open, close, onCreate,
+}: { open: boolean; close: () => void; onCreate: (project: Project) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
-  useEffect(() => {
-    if (open) ref.current?.showModal();
-    else ref.current?.close();
-  }, [open]);
+  useEffect(() => { if (open) ref.current?.showModal(); else ref.current?.close(); }, [open]);
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fields = new FormData(e.currentTarget);
-    const name = String(fields.get("name")).trim(),
-      brief = String(fields.get("brief")).trim();
-    if (!name || !brief) {
-      setError("Enter a project name and a short brief.");
-      return;
-    }
-    const project = createProject(
-      name,
-      brief,
-      fields.get("language") as OutputLanguage,
-      String(fields.get("market")).trim() || "Egypt",
-    );
-    e.currentTarget.reset();
-    setError("");
-    onCreate(project);
-    close();
+    const name = String(new FormData(e.currentTarget).get("name") || "").trim();
+    if (!name) { setError("اكتب اسم البراند بس، وباقي الأسئلة في الشات."); return; }
+    const project = createProject(name);
+    e.currentTarget.reset(); setError(""); onCreate(project); close();
   }
   return (
-    <dialog
-      ref={ref}
-      className="project-dialog"
-      lang="en"
-      onCancel={close}
-      onClose={close}
-      aria-labelledby="new-project-title"
-    >
+    <dialog ref={ref} className="project-dialog" lang="ar" dir="rtl" onCancel={close} onClose={close} aria-labelledby="new-project-title">
       <div className="dialog-heading">
-        <div>
-          <span className="eyebrow">MAKE ROOM FOR YOUR NEXT IDEA</span>
-          <h2 id="new-project-title">Create a project.</h2>
-        </div>
-        <button
-          className="icon-button"
-          onClick={close}
-          aria-label="Close new project"
-        >
-          <X />
-        </button>
+        <div><span className="eyebrow">فولدر براند جديد</span><h2 id="new-project-title">اسم البراند إيه؟</h2></div>
+        <button className="icon-button" onClick={close} aria-label="إغلاق"><X /></button>
       </div>
-      <p>A separate workspace with its own chats, plan and campaign outputs.</p>
+      <p>اسم البراند بس دلوقتي. بعدها هسألك في الشات: بتبيع إيه، لمين وفين، الهدف، والسقف الشهري الشامل.</p>
       <form onSubmit={submit} className="project-form">
-        <label>
-          Project / business name
-          <input
-            name="name"
-            placeholder="Your business or client"
-            maxLength={80}
-            required
-          />
-        </label>
-        <label>
-          What are we working on?
-          <textarea
-            name="brief"
-            placeholder="Your product, campaign goal and audience…"
-            maxLength={1200}
-            rows={3}
-            required
-          />
-        </label>
-        <div className="form-two-cols">
-          <label>
-            Market
-            <input
-              name="market"
-              defaultValue="Cairo, Egypt"
-              maxLength={80}
-              required
-            />
-          </label>
-          <label>
-            Output language
-            <select name="language" defaultValue="Egyptian Arabic">
-              <option>Egyptian Arabic</option>
-              <option>Arabic</option>
-              <option>English</option>
-            </select>
-          </label>
-        </div>
+        <label>اسم البراند<input name="name" placeholder="اسم نشاطك" maxLength={80} required /></label>
         {error && <p role="alert">{error}</p>}
-        <button className="dc-primary" type="submit">
-          Create project <ArrowUpRight />
-        </button>
+        <button className="dc-primary" type="submit">ابدأ الأسئلة في الشات <ArrowUpRight /></button>
       </form>
     </dialog>
   );
@@ -501,10 +424,8 @@ export function WorkspacePage() {
     const value = text.trim().slice(0, 2000);
     if (!value) return;
     markChecklistStep(project.id, "goal");
-    const kickoff = project.stage === "brief" && isKickoff(value);
-    if (!liveAgent) {
-      if (kickoff) runSequence(value);
-      else updateProject(project.id, (p) => applyDemoRequest(p, value));
+    if (!liveAgent || project.flow.intake.step < 4) {
+      updateProject(project.id, (p) => applyDemoRequest(p, value));
       return;
     }
     setThinking(true);
@@ -514,92 +435,31 @@ export function WorkspacePage() {
         .slice(-8)
         .map((message) => ({ role: message.role, text: message.text }));
       const result = await askAgent(project, value, history);
-      if (kickoff) runSequence(value, result);
-      else updateProject(project.id, (p) => applyLiveResult(p, chat.id, value, result));
+      updateProject(project.id, (p) => applyLiveResult(p, chat.id, value, result));
     } catch (error) {
       setLiveAgent(false);
+      // Never show a raw provider error in the demo UI.
+      const rawMessage =
+        error instanceof Error ? error.message : "Live agent unavailable";
       setAgentError(
-        error instanceof Error ? error.message : "Live agent unavailable",
+        /429|rate.?limit/i.test(rawMessage)
+          ? "Live agent is busy right now (free-model rate limit)"
+          : rawMessage.length > 120 || rawMessage.includes("{")
+            ? "Live agent is unavailable right now"
+            : rawMessage,
       );
-      if (kickoff) runSequence(value);
-      else updateProject(project.id, (p) => applyDemoRequest(p, value));
+      updateProject(project.id, (p) => applyDemoRequest(p, value));
     } finally {
       setThinking(false);
     }
   }
-  function runSequence(text: string, result?: LiveResult) {
-    const projectId = project.id;
-    const chatId = chat.id;
-    clearTimers();
-    updateProject(projectId, (p) => startSequence(p, chatId, text));
-    DEMO_BEATS.forEach((_, index) => {
-      const final = index === DEMO_BEATS.length - 1;
-      timers.current.push(
-        window.setTimeout(() => {
-          updateProject(projectId, (p) =>
-            applyBeat(p, chatId, index, final ? result?.reply : undefined),
-          );
-          if (final && result?.changes.length)
-            updateProject(projectId, (p) => applyLiveChanges(p, result.changes));
-        }, (index + 1) * 2000),
-      );
-    });
-  }
   function handleQuickAction(action: QuickAction) {
-    const projectId = project.id;
-    const chatId = chat.id;
-    if (action.id === "continue") {
-      const order = [
-        "brief",
-        "strategy",
-        "content",
-        "visuals",
-        "approval",
-        "published",
-      ] as const;
-      const next = order[Math.min(order.indexOf(project.stage) + 1, order.length - 2)];
-      if (next !== project.stage) advanceStage(projectId, next);
-      updateProject(projectId, (p) =>
-        appendAgent(p, chatId, "On it — continuing with the current direction."),
-      );
-      markChecklistStep(projectId, "goal");
-    } else if (action.id === "shorter") {
-      const shortCopy = "A little pause. A little autumn.";
-      const copy = project.approvals.find((item) => item.node === "copy");
-      updateProject(projectId, (p) => editCreative(p, "headline", shortCopy));
-      if (copy) decide(projectId, copy.id, "edit", shortCopy);
-      else
-        updateProject(projectId, (p) =>
-          recordChange(p, chatId, "copy", "Ad copy shortened"),
-        );
-      updateProject(projectId, (p) =>
-        appendAgent(
-          p,
-          chatId,
-          `Tighter version: “${shortCopy}”. The copy in the map and preview is updated.`,
-        ),
-      );
-    } else if (action.id === "tone") {
-      send(action.message);
-    } else {
-      updateProject(projectId, (p) => regenerateCreative(p, "image"));
-      updateProject(projectId, (p) =>
-        recordChange(p, chatId, "visual", "Visual concept refreshed"),
-      );
-      updateProject(projectId, (p) =>
-        appendAgent(
-          p,
-          chatId,
-          "New visual direction prepared. Open the ad preview to see it.",
-        ),
-      );
-    }
+    if (action.id === "tone") { send(action.message); return; }
+    updateProject(project.id, (p) => appendAgent(p, chat.id,
+      "تمام. أي تغيير هيتعرض عليك قبل ما يطبق، والموافقات المتأثرة هترجع للمراجعة."));
   }
   function approveAll() {
-    const waiting = waitingApprovals(project);
-    waiting.forEach((item) => decide(project.id, item.id, "approve"));
-    if (!waiting.length && project.approvals.some((item) => item.status === "approved"))
-      markChecklistStep(project.id, "approve");
+    updateProject(project.id, (p) => approveAllPosts(p));
   }
   function resetWorkspace() {
     clearTimers();
@@ -762,18 +622,18 @@ export function WorkspacePage() {
             <nav aria-label="Campaign views">
               {(
                 [
-                  { key: "chat", label: "Chat", Icon: MessageSquare, count: 0 },
-                  { key: "map", label: "Campaign map", Icon: Workflow, count: 0 },
-                  { key: "preview", label: "Ad preview", Icon: Eye, count: 0 },
+                  { key: "chat", label: "الشات", Icon: MessageSquare, count: 0 },
+                  { key: "map", label: "خريطة الحملة", Icon: Workflow, count: 0 },
+                  { key: "preview", label: "معاينة البوست", Icon: Eye, count: 0 },
                   {
                     key: "approvals",
-                    label: "Approvals",
+                    label: "الموافقات",
                     Icon: Inbox,
                     count: approvalCount,
                   },
                   {
                     key: "results",
-                    label: "Results",
+                    label: "التقدم والتقرير",
                     Icon: BarChart3,
                     count: 0,
                   },
@@ -781,12 +641,7 @@ export function WorkspacePage() {
               ).map(({ key, label, Icon, count }) => (
                 <button
                   key={key}
-                  disabled={key === "results" && project.stage !== "published"}
-                  title={
-                    key === "results" && project.stage !== "published"
-                      ? "Unlocks after publishing"
-                      : undefined
-                  }
+                  
                   aria-pressed={view === key}
                   onClick={() => {
                     if (key === "map") setNode("");
@@ -885,83 +740,31 @@ export function WorkspacePage() {
                   onDismiss={() => {}}
                 />
                 {project.activity.some((step) => step.state !== "pending") && (
-                  <TeamActivity steps={project.activity} />
+                  <p className="dc-muted" dir="rtl" lang="ar">بنجهز خطتك…</p>
                 )}
                 <div
                   className="dc-messages"
                   ref={messagesRef}
                   aria-live="polite"
                 >
-                  {chat.seed === "planning" && (
-                    <>
-                      <div className="dc-user">
-                        We’re launching our autumn drinks in Cairo. Build a
-                        two-week Instagram campaign, with Egyptian Arabic
-                        captions.
-                      </div>
-                      <AgentMessage
-                        actions={quickActions(
-                          project.plan.language,
-                          "captions and visual concepts are ready for review",
-                        )}
-                        onAction={handleQuickAction}
-                      >
-                        <p>
-                          I’ve put together a warm, local direction for the
-                          autumn launch. The plan, captions and visual concepts
-                          are ready for you to review.
-                        </p>
-                        <button
-                          className="chat-plan-attachment"
-                          onClick={() => openMap("overview")}
-                        >
-                          <FileText />
-                          <span>
-                            <strong>Autumn campaign plan</strong>
-                            <small>Open the current shared plan</small>
-                          </span>
-                          <ArrowUpRight />
+                  <AgentMessage>
+                    <div dir="rtl" lang="ar">
+                      <h2>{project.flow.sample ? "ده مثال تجريبي مكتوب مسبقًا" : `أهلًا بيك في فولدر ${project.name}`}</h2>
+                      <p>أنا الموديل الأساسي اللي هتكلمه. هنمشي خطوة خطوة: أسئلة، افتراضات بشارات مصدر، بطاقة قرار قبل أي دفع، موافقة على البوستات، وبعدين موافقة إطلاق إعلانات لوحدها. دي محاكاة: مفيش حساب مربوط ومفيش نشر أو صرف حقيقي.</p>
+                      {project.flow.intake.step >= 4 && !project.flow.decisionConfirmed && (
+                        <button className="dc-primary" onClick={() => updateProject(project.id, (p) => confirmDecision(p))}>
+                          ابدأ تجهيز البوستات بعد بطاقة القرار
                         </button>
-                      </AgentMessage>
-                    </>
-                  )}
-                  {chat.seed === "creative" && (
-                    <>
-                      <div className="dc-user">
-                        Let’s review the creative direction for this project.
-                      </div>
-                      <AgentMessage
-                        actions={quickActions(
-                          project.plan.language,
-                          "visual creative direction",
-                        )}
-                        onAction={handleQuickAction}
-                      >
-                        <p>
-                          Let’s refine {project.name}’s creative direction. What
-                          would you like to change?
-                        </p>
-                      </AgentMessage>
-                    </>
-                  )}
-                  {!chat.seed && !chat.messages.length && (
-                    <AgentMessage
-                      actions={quickActions(project.plan.language, "campaign plan")}
-                      onAction={handleQuickAction}
-                    >
-                      <h2>What shall we work on next?</h2>
-                      <p>
-                        Continue working on {project.name}’s campaign. Your plan
-                        and previous work are already connected.
-                      </p>
-                      {chat.title === "Campaign planning" && (
-                        <details className="chat-brief">
-                          <summary>Project brief</summary>
-                          <p>{project.brief}</p>
-                        </details>
                       )}
-                    </AgentMessage>
-                  )}
+                    </div>
+                  </AgentMessage>
+                  <IntakePanel project={project} onAnswer={(a, skipped) => updateProject(project.id, (p) => answerIntake(p, a, skipped))} />
+                  <AssumptionsPanel project={project} onEdit={(id, value) => updateProject(project.id, (p) => ({ ...p, flow: { ...p.flow, assumptions: p.flow.assumptions.map((a) => a.id === id ? { ...a, value, badge: "from-you" as const, detail: "عدّلتها انت" } : a) } }))} />
+                  <DecisionCard project={project} onConfirm={() => updateProject(project.id, (p) => confirmDecision(p))} />
+                  <PendingChangeCard project={project}
+                    onConfirm={() => updateProject(project.id, (p) => confirmPendingChange(p))}
+                    onCancel={() => updateProject(project.id, (p) => cancelPendingChange(p))} />
+                  <AdLaunchCard project={project} onApprove={() => updateProject(project.id, (p) => approveAdLaunch(p))} />
                   {chat.messages.map((m) =>
                     m.role === "user" ? (
                       <div className="dc-user" dir="auto" key={m.id}>
@@ -987,34 +790,13 @@ export function WorkspacePage() {
                     ),
                   )}
                 </div>
-                {!chat.seed && !chat.messages.length && (
-                  <div
-                    className="dc-suggestions"
-                    aria-label="Example campaign changes"
-                  >
-                    <button
-                      onClick={() =>
-                        send(
-                          project.plan.reel
-                            ? "Remove the product reel from the plan."
-                            : "Add a 15-second product reel to our plan.",
-                        )
-                      }
-                    >
-                      {project.plan.reel
-                        ? "− Remove product reel"
-                        : "+ Add a product reel"}
+                {project.flow.intake.step >= 4 && (
+                  <div className="dc-suggestions" aria-label="اقتراحات" dir="rtl" lang="ar">
+                    <button onClick={() => send("عايز أضيف ريل للخطة")}>الريل شغل إضافي؟</button>
+                    <button onClick={() => send(`خلي الميزانية ${(project.plan.budget || 5000) + 1000}`)}>
+                      اقترح تغيير السقف
                     </button>
-                    <button
-                      onClick={() =>
-                        send(
-                          `Set the ad budget to EGP ${project.plan.budget === 4000 ? "3,000" : "4,000"}.`,
-                        )
-                      }
-                    >
-                      Set budget to{" "}
-                      {project.plan.budget === 4000 ? "EGP 3,000" : "EGP 4,000"}
-                    </button>
+                    <button onClick={() => setView("approvals")}>روح للموافقات</button>
                   </div>
                 )}
                 <form
@@ -1042,7 +824,7 @@ export function WorkspacePage() {
                         ),
                       }));
                     }}
-                    placeholder={`Continue working on ${project.name}’s plan…`}
+                    placeholder="اكتب رسالتك هنا…"
                     onKeyDown={(e) => {
                       if (
                         e.key === "Enter" &&
@@ -1060,7 +842,7 @@ export function WorkspacePage() {
                         ? "Agent is thinking…"
                         : liveAgent
                           ? `Live agent · ${project.plan.language}`
-                          : `Demo agent · ${project.plan.language}`}
+                          : `محاكاة تجريبية · ${project.plan.language}`}
                     </span>
                     {agentError && (
                       <span role="alert" className="dc-agent-error">
@@ -1119,6 +901,8 @@ export function WorkspacePage() {
               onOpenNode={openMap}
               onPublish={() => publish(project.id)}
               onOpenResults={() => setView("results")}
+              onApproveAll={approveAll}
+              onApproveAdLaunch={() => updateProject(project.id, (p) => approveAdLaunch(p))}
             />
           )}
           {view === "results" && <ResultsDashboard project={project} />}
@@ -1155,10 +939,9 @@ export function WorkspacePage() {
           )}
           {view !== "chat" && (
             <footer className="dc-footer">
-              <span>Local demo · No accounts connected or ads published</span>
+              <span>محاكاة محلية · مفيش حساب مربوط ومفيش نشر أو صرف حقيقي</span>
               <span>
-                Shared plan v{project.plan.version} · 3 posts
-                {project.plan.reel ? " + 1 reel" : ""}
+                خطة v{project.plan.version} · 3 بوستات فيسبوك وإنستجرام
               </span>
             </footer>
           )}

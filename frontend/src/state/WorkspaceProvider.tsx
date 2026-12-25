@@ -11,7 +11,7 @@ import {
   initialWorkspace,
   decideApproval,
   completeStep as markStep,
-  publishCampaign,
+  scheduleApprovedPosts,
   STORAGE_KEY,
 } from "../data/workspace";
 
@@ -89,7 +89,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const completeStep = (projectId: string, step: string) =>
     updateProject(projectId, (p) => markStep(p, step));
   const publish = (projectId: string) =>
-    updateProject(projectId, (p) => publishCampaign(p));
+    updateProject(projectId, (p) => scheduleApprovedPosts(p));
   const resetDemo = () => {
     try {
       Object.keys(localStorage)

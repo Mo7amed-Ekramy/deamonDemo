@@ -2,13 +2,16 @@ import { useEffect } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
+  Ban,
   Building2,
   CalendarCheck,
   ChartNoAxesCombined,
   Check,
   CheckCheck,
   CircleCheck,
+  ClipboardCheck,
   Compass,
+  Lock,
   Megaphone,
   MessagesSquare,
   Palette,
@@ -17,7 +20,7 @@ import {
   ScanSearch,
   SendHorizontal,
   Store,
-  TrendingUp,
+  Wallet,
 } from "lucide-react";
 import {
   Arrow,
@@ -34,32 +37,40 @@ import {
 } from "../components/HeroChat";
 import { WorkspaceReplay } from "../components/WorkspaceReplay";
 
-const growthWords = [
-  "Real growth.",
-  "More sales.",
-  "Bigger reach.",
-  "Loyal fans.",
+/* Honest headline rotation: the flow, not an outcome we cannot control. */
+const flowWords = [
+  "Plan in chat.",
+  "Approve first.",
+  "Facebook + Instagram.",
+  "You stay in control.",
 ];
 
+/* Launch channels are Facebook and Instagram only. */
 const channels = SOCIAL.filter(
-  ({ name }) => name !== "heart" && name !== "like" && name !== "youtube" && name !== "x",
+  ({ name }) => name === "facebook" || name === "instagram",
 );
+const channelStrip = Array.from({ length: 6 }, () => channels).flat();
 
 const steps = [
   {
     Icon: MessagesSquare,
-    title: "Tell Daemon your goal",
-    text: "One message about what you want to grow.",
+    title: "Answer a few questions in chat",
+    text: "What you sell, who it's for and where, your goal, and your monthly ceiling. No long form, and no brand file needed to start.",
   },
   {
-    Icon: CircleCheck,
-    title: "Approve the plan",
-    text: "Your AI team builds the campaign. You make the call.",
+    Icon: ClipboardCheck,
+    title: "Check the assumptions & decision card",
+    text: "Daemon shows what it assumed — edit anything — then one decision card with the plan and how the ceiling is split. Any example figures are not a price.",
   },
   {
-    Icon: TrendingUp,
-    title: "Watch it grow",
-    text: "More reach, more customers, more sales.",
+    Icon: CheckCheck,
+    title: "Approve posts, then ads separately",
+    text: "You approve each post, copy and design together. Launching ads is its own approval, with its own limits, before any money is spent.",
+  },
+  {
+    Icon: CalendarCheck,
+    title: "Publish, evaluate, report",
+    text: "Approved posts publish on Facebook and Instagram. We check in on day 5 and day 13, and you get an end-of-cycle report in your language.",
   },
 ];
 
@@ -67,32 +78,55 @@ const services = [
   {
     Icon: ScanSearch,
     title: "Market research",
-    text: "Know your market and your competitors.",
+    text: "Your market and competitors, from the information you share and what the team gathers.",
   },
   {
     Icon: Compass,
     title: "Campaign strategy",
-    text: "A clear plan built around your goal.",
+    text: "A clear plan built around your goal, shown on the decision card before anything is made.",
   },
   {
     Icon: Megaphone,
-    title: "Copy that sells",
-    text: "Captions and ads in your brand’s voice.",
+    title: "Post copy",
+    text: "Captions and ad copy in your brand's voice and your customers' language.",
   },
   {
     Icon: Palette,
-    title: "Visuals & video",
-    text: "Designs and storyboards ready to post.",
+    title: "Visual designs",
+    text: "Designs ready for Facebook and Instagram. Video is extra work — priced and approved by you before we start, never silently included.",
   },
   {
     Icon: CalendarCheck,
     title: "Publishing",
-    text: "The right channels, at the right time.",
+    text: "Approved posts scheduled on Facebook and Instagram. Nothing goes live without your approval.",
   },
   {
     Icon: ChartNoAxesCombined,
-    title: "Results that compound",
-    text: "Every campaign makes the next one smarter.",
+    title: "Progress & reports",
+    text: "Day-5 and day-13 check-ins and an end-of-cycle report. Platform numbers stay separate from your own feedback.",
+  },
+];
+
+const limits = [
+  {
+    Icon: Ban,
+    title: "No guaranteed sales",
+    text: "Daemon plans, creates and publishes with your approval. It cannot promise sales, orders or any specific result.",
+  },
+  {
+    Icon: Lock,
+    title: "No access to your systems",
+    text: "Daemon does not connect to your website, your messages or your purchases. It works on your Facebook and Instagram publishing accounts only.",
+  },
+  {
+    Icon: Wallet,
+    title: "You pay Meta directly",
+    text: "Ad money stays in your own Meta account and is paid by you to Meta. Daemon never holds your ad money.",
+  },
+  {
+    Icon: CircleCheck,
+    title: "One monthly ceiling",
+    text: "The ceiling you agree includes ads, management, production and tax. Pricing is to be announced, and any example figures are not a price.",
   },
 ];
 
@@ -101,46 +135,63 @@ const plans = [
     role: "business",
     name: "Business",
     Icon: Store,
-    eyebrow: "FOR YOUR BRAND",
-    text: "Grow one brand with your own AI marketing team.",
+    eyebrow: "FOR YOUR BUSINESS",
+    text: "Start here: one brand, planned in chat, approved by you before anything publishes.",
+    priceNote:
+      "One monthly ceiling including ads, management, production and tax. Example figures are not a price.",
     features: [
-      "Your brand workspace",
-      "Connected campaign chats",
-      "Creative previews & revisions",
-      "Approve before anything goes live",
+      "Your own brand folder",
+      "Chat intake, assumptions & decision card",
+      "Approve each post; ads approved separately",
+      "Day-5 / day-13 check-ins and end-of-cycle report",
     ],
+    cta: "Start as a business",
   },
   {
     role: "agency",
     name: "Agency",
     Icon: Building2,
-    eyebrow: "FOR YOUR CLIENTS",
-    text: "Run every client’s growth from one place.",
+    eyebrow: "COMING LATER",
+    text: "For discovery only for now: a layer to help small agencies and freelancers serve more clients with the same team.",
+    priceNote: "Coming later — not open for signup yet.",
     features: [
-      "A separate workspace per client",
-      "Team roles & collaboration",
-      "Plans, previews & approvals",
-      "A shared agency playbook",
+      "A separate service account per brand — planned",
+      "A subscription for the multi-client layer — planned",
+      "Each client's ad money stays in their own Meta account",
+      "Business signup is open first",
     ],
+    cta: "Read the agency note",
   },
 ] as const;
 
 const faqs = [
   [
     "Is Daemon for businesses or agencies?",
-    "Both. Businesses grow their own brand. Agencies manage their team and a separate workspace for each client.",
+    "Businesses first. You sign up as a business and open your own brand folder. An agency layer — to help small agencies and freelancers serve more clients with the same team — is coming later and is not open for signup yet.",
+  ],
+  [
+    "What happens after I sign up?",
+    "Daemon asks a few questions in chat: what you sell, who it's for and where, your goal, and your monthly ceiling. You check its assumptions and a decision card, approve each post, and approve ad launch separately. Approved posts publish on Facebook and Instagram, with check-ins on day 5 and day 13 and a report at the end of the cycle.",
   ],
   [
     "Does anything go live without my approval?",
-    "No. You review and approve every plan first. Publishing is simulated in this demo.",
+    "No. You approve each post before it publishes, and launching ads needs a separate approval with its own limits. Publishing is simulated in this demo.",
   ],
   [
-    "Can I keep working in a new chat?",
-    "Yes. Every chat in a project works on the same campaign, so nothing gets lost.",
+    "Which channels does Daemon cover?",
+    "Facebook and Instagram at launch. Other channels are not part of the service yet.",
   ],
   [
-    "Which language is the content in?",
-    "The interface is in English. Your campaign content follows your target market, language and tone.",
+    "Who holds the ad money, and what does the ceiling include?",
+    "You pay Meta directly from your own account; Daemon never holds your ad money. The monthly ceiling you agree is all-inclusive: ads, management, production and tax. Pricing is to be announced, and any example figures you see are not a price.",
+  ],
+  [
+    "Is video included?",
+    "No. Video is extra work: it is priced and approved by you before we start. Visual designs for posts are part of the plan.",
+  ],
+  [
+    "Do you guarantee sales?",
+    "No. Daemon cannot guarantee sales or any specific result, and it has no access to your website, messages or purchases to measure them.",
   ],
 ];
 
@@ -215,49 +266,53 @@ export function HomePage() {
           <div className="dp-hero-copy">
             <div className="dp-eyebrow dp-hero-pill">
               <span className="dp-live-dot" />
-              AI MARKETING AGENCY · BUILT FOR EGYPT
+              AI MARKETING SERVICE · BUILT FOR EGYPT
             </div>
             <h1 id="hero-heading">
-              <span className="sr-only">Daemon Agent. Real growth.</span>
+              <span className="sr-only">Daemon Agent. Plan in chat, approve first.</span>
               <span aria-hidden="true">
                 Daemon Agent.
                 <br />
-                <TypedWords words={growthWords} />
+                <TypedWords words={flowWords} />
               </span>
             </h1>
             <p>
-              Send one message. Your AI marketing team turns it into a
-              campaign that brings more people to your door and more sales to
-              your business.
+              Answer a few questions in chat. Daemon drafts a plan and posts
+              for Facebook and Instagram, shows its assumptions, and waits:
+              you approve each post — and approve ad launch separately —
+              before anything publishes or spends.
             </p>
             <div className="dp-action-row">
               <ButtonLink to="/signup">
-                Start growing with Daemon <Arrow />
+                Start with your business <Arrow />
               </ButtonLink>
               <a className="dp-button dp-outline" href="#workspace">
-                See it in action <Play />
+                See the sample flow <Play />
               </a>
             </div>
             <div className="dp-hero-foot">
               <span>
-                <Building2 />
-                For agencies & businesses
+                <Store />
+                For businesses in Egypt
               </span>
               <span>
                 <CheckCheck />
-                Nothing launches without your approval
+                Nothing publishes without your approval
               </span>
             </div>
           </div>
           <HeroChat />
         </section>
 
-        {/* Channels */}
-        <section className="hm-channels" aria-label="Channels Daemon markets on">
-          <p className="dp-wrap">Reach customers wherever they scroll</p>
+        {/* Channels: Facebook and Instagram only at launch */}
+        <section className="hm-channels" aria-label="Channels Daemon covers">
+          <p className="dp-wrap">
+            Facebook and Instagram — the launch channels, and the only ones
+            for now
+          </p>
           <div className="hm-marquee">
             <ul className="hm-track">
-              {[...channels, ...channels].map(({ name, label, bg, glyph }, i) => (
+              {channelStrip.map(({ name, label, bg, glyph }, i) => (
                 <li
                   key={`${name}-${i}`}
                   className="hm-chip"
@@ -275,19 +330,25 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* How it works */}
+        {/* What happens next */}
         <section id="product" className="hm-section dp-wrap">
           <SectionHead
-            eyebrow="HOW IT WORKS"
+            eyebrow="WHAT HAPPENS NEXT"
             title={
               <>
-                Three steps.
+                Four steps.
                 <br />
-                <span>Real results.</span>
+                <span>In plain sight.</span>
               </>
             }
+            text="This is a demo of the planned flow. Here is exactly what happens after signup — no surprises, and no promises we cannot keep."
           />
-          <ol className="hm-steps">
+          <ol
+            className="hm-steps"
+            style={{
+              gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+            }}
+          >
             {steps.map(({ Icon, title, text }, i) => (
               <li key={title} className="hm-step hm-reveal" style={delay(i)}>
                 <span className="hm-step-num">0{i + 1}</span>
@@ -305,15 +366,15 @@ export function HomePage() {
         <section id="workspace" className="hm-section hm-band">
           <div className="dp-wrap">
             <SectionHead
-              eyebrow="INSIDE DAEMON · LIVE"
+              eyebrow="INSIDE DAEMON · SAMPLE BUSINESS"
               title={
                 <>
-                  See your campaign
+                  See each post
                   <br />
-                  <span>before it goes live.</span>
+                  <span>before you approve it.</span>
                 </>
               }
-              text="One request in the chat. Watch the map and the preview update on their own."
+              text="A labelled sample business, replaying the planned flow: one request in the chat, the plan updates, and approval stays with the owner."
             />
             <WorkspaceReplay />
           </div>
@@ -325,14 +386,44 @@ export function HomePage() {
             eyebrow="WHAT YOU GET"
             title={
               <>
-                Everything you need.
+                What's included.
                 <br />
-                <span>One AI team.</span>
+                <span>And what's extra.</span>
               </>
             }
           />
           <div className="hm-services">
             {services.map(({ Icon, title, text }, i) => (
+              <article key={title} className="hm-service hm-reveal" style={delay(i % 3)}>
+                <span className="hm-icon">
+                  <Icon aria-hidden="true" />
+                </span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Honest limits */}
+        <section className="hm-section dp-wrap">
+          <SectionHead
+            eyebrow="HONEST LIMITS"
+            title={
+              <>
+                What we
+                <br />
+                <span>don't promise.</span>
+              </>
+            }
+          />
+          <div
+            className="hm-services"
+            style={{
+              gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+            }}
+          >
+            {limits.map(({ Icon, title, text }, i) => (
               <article key={title} className="hm-service hm-reveal" style={delay(i % 3)}>
                 <span className="hm-icon">
                   <Icon aria-hidden="true" />
@@ -351,56 +442,59 @@ export function HomePage() {
               eyebrow="PLANS"
               title={
                 <>
-                  Simple plans.
+                  Business first.
                   <br />
-                  <span>Built to grow with you.</span>
+                  <span>Agency later.</span>
                 </>
               }
-              text="Pricing is being finalized. Here’s what each plan includes."
+              text="Pricing is to be announced. Final prices are set after the service is finished and measured — any example figures are not a price."
             />
             <div className="hm-plans">
-              {plans.map(({ role, name, Icon, eyebrow, text, features }, i) => (
-                <article
-                  key={role}
-                  className={`hm-plan hm-reveal ${role === "agency" ? "is-featured" : ""}`}
-                  style={delay(i)}
-                >
-                  {role === "agency" && (
-                    <span className="hm-plan-tag">BUILT FOR CLIENT WORK</span>
-                  )}
-                  <div className="hm-plan-top">
-                    <span className="hm-icon">
-                      <Icon aria-hidden="true" />
-                    </span>
-                    <div>
-                      <span className="hm-plan-eyebrow">{eyebrow}</span>
-                      <h3>{name}</h3>
-                    </div>
-                  </div>
-                  <p>{text}</p>
-                  <div className="dp-price hm-price">
-                    Pricing to be announced
-                    <span>Subscription details coming soon</span>
-                  </div>
-                  <ul>
-                    {features.map((feature) => (
-                      <li key={feature}>
-                        <Check aria-hidden="true" />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
-                  <ButtonLink
-                    to={`/signup?plan=${role}`}
-                    outline={role === "business"}
+              {plans.map(
+                ({ role, name, Icon, eyebrow, text, priceNote, features, cta }, i) => (
+                  <article
+                    key={role}
+                    className={`hm-plan hm-reveal ${role === "business" ? "is-featured" : ""}`}
+                    style={delay(i)}
                   >
-                    Explore {name} <Arrow />
-                  </ButtonLink>
-                </article>
-              ))}
+                    <span className="hm-plan-tag">
+                      {role === "business" ? "START HERE" : "COMING LATER"}
+                    </span>
+                    <div className="hm-plan-top">
+                      <span className="hm-icon">
+                        <Icon aria-hidden="true" />
+                      </span>
+                      <div>
+                        <span className="hm-plan-eyebrow">{eyebrow}</span>
+                        <h3>{name}</h3>
+                      </div>
+                    </div>
+                    <p>{text}</p>
+                    <div className="dp-price hm-price">
+                      Pricing to be announced
+                      <span>{priceNote}</span>
+                    </div>
+                    <ul>
+                      {features.map((feature) => (
+                        <li key={feature}>
+                          <Check aria-hidden="true" />
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                    <ButtonLink
+                      to={`/signup?plan=${role}`}
+                      outline={role === "agency"}
+                    >
+                      {cta} <Arrow />
+                    </ButtonLink>
+                  </article>
+                ),
+              )}
             </div>
             <p className="hm-note">
               Proposed plans · final inclusions and billing to be confirmed.
+              The agency layer is for discovery only until it opens.
             </p>
           </div>
         </section>
@@ -412,7 +506,7 @@ export function HomePage() {
             <h2>
               Questions?
               <br />
-              <span>We’ve got answers.</span>
+              <span>Plain answers.</span>
             </h2>
           </div>
           <div className="hm-faq-list hm-reveal">
@@ -433,28 +527,28 @@ export function HomePage() {
           <div className="hm-cta hm-reveal">
             <span className="hm-pill">READY WHEN YOU ARE</span>
             <h2>
-              Your next customers are
+              Start with
               <br />
-              <span>one message away.</span>
+              <span>a few questions.</span>
             </h2>
             <Link
               className="hm-cta-input"
               to="/signup"
               aria-label="Start a conversation with Daemon"
             >
-              <span>Tell Daemon what you want to grow…</span>
+              <span>Tell Daemon what you sell…</span>
               <span className="hm-cta-send">
                 <SendHorizontal aria-hidden="true" />
               </span>
             </Link>
             <div className="hm-cta-foot">
               <span>
-                <Building2 aria-hidden="true" />
-                For agencies & businesses
+                <Store aria-hidden="true" />
+                Business signup is open first
               </span>
               <span>
                 <CheckCheck aria-hidden="true" />
-                Nothing launches without your approval
+                Nothing publishes without your approval
               </span>
             </div>
           </div>
@@ -463,7 +557,7 @@ export function HomePage() {
       <footer className="hm-footer dp-wrap">
         <div>
           <Logo />
-          <p>One chat. Real growth.</p>
+          <p>Plan in chat. Approve before publishing.</p>
         </div>
         <nav aria-label="Footer navigation">
           <a href="#product">Product</a>
@@ -472,7 +566,7 @@ export function HomePage() {
           <a href="#pricing">Pricing</a>
           <Link to="/login">Log in</Link>
         </nav>
-        <span>Daemon · Graduation project · Local frontend</span>
+        <span>Daemon · Graduation project · Demo of the planned flow</span>
       </footer>
     </PublicShell>
   );

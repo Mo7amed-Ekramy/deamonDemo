@@ -9,7 +9,7 @@ async function resetToPreview(page: Page) {
     localStorage.setItem("daemon.agent.mode", "demo");
   });
   await page.reload();
-  await page.getByRole("button", { name: "Ad preview" }).click();
+  await page.getByRole("button", { name: "معاينة البوست" }).click();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -50,13 +50,13 @@ test("2.2 regenerate keeps the old version and picking one updates every view", 
   await headlineColumn.locator("li").first().click();
   await expect(page.locator(".dc-ad-title")).toContainText("A little pause.");
 
-  await page.getByRole("button", { name: /Campaign map/ }).click();
+  await page.getByRole("button", { name: /خريطة الحملة/ }).click();
   await page.locator(".canvas-card-copy .canvas-card-content").click();
   await expect(page.locator(".canvas-inspector")).toContainText(
     "A little pause.",
   );
 
-  await page.getByRole("button", { name: /Approvals/ }).click();
+  await page.getByRole("button", { name: /الموافقات/ }).click();
   const copyCard = page
     .locator(".dc-approval-card")
     .filter({ hasText: "Ad copy" });

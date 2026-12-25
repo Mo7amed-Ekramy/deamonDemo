@@ -45,6 +45,8 @@ type CardData = {
   subtitle: string;
   eyebrow: string;
   status: ItemStatus;
+  /** Brand initial shown on the design card sample (never initials soup). */
+  sample?: string;
   changed: boolean;
   active: boolean;
   open: (id: string) => void;
@@ -110,13 +112,9 @@ function CampaignCard({
       >
         {data.kind === "visual" && (
           <div className="canvas-visual-sample">
-            <span>MADE FOR YOUR BRAND</span>
-            <em>
-              A little
-              <br />
-              possibility.
-            </em>
-            <span>CREATIVE CONCEPT</span>
+            <span>FACEBOOK + INSTAGRAM</span>
+            <em>{data.sample ?? "•"}</em>
+            <span>POST DESIGN</span>
           </div>
         )}
         <strong>{data.title}</strong>
@@ -191,13 +189,27 @@ export function CampaignCanvas({
   const { id, name, campaign, plan } = project;
   const { positions } = project.canvasLayout;
   const { approvals, stage } = project;
-  const statusFor = (node: string): ItemStatus =>
-    node === "learning"
-      ? stage === "published"
-        ? "published"
-        : "draft"
-      : (approvals.find((item) => item.node === node)?.status ??
-        projectStatus(project));
+  const statusFor = (node: string): ItemStatus => {
+    if (node === "learning")
+      return stage === "published" ? "published" : "draft";
+    const direct = approvals.find((item) => item.node === node);
+    if (direct) return direct.status;
+    if (node === "overview") return projectStatus(project);
+    // Per-post approval items carry no copy/visual/schedule node; roll
+    // their states up so the cards still tell the truth.
+    if (!approvals.length) return projectStatus(project);
+    if (approvals.some((item) => item.status === "in_review"))
+      return "in_review";
+    if (
+      approvals.every(
+        (item) => item.status === "approved" || item.status === "published",
+      )
+    )
+      return stage === "published" ? "published" : "approved";
+    return "draft";
+  };
+  const brandInitial =
+    name.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? "•";
   const [narrow, setNarrow] = useState(() => matchMedia(narrowCanvas).matches);
   useEffect(() => {
     const media = matchMedia(narrowCanvas);
@@ -215,50 +227,49 @@ export function CampaignCanvas({
       subtitle: string;
       eyebrow: string;
       status: ItemStatus;
+      sample?: string;
     }[] = [
       {
         id: "overview",
         kind: "project",
         title: name,
         subtitle: campaign,
-        eyebrow: "YOUR PROJECT",
+        eyebrow: "YOUR BRAND",
         status: statusFor("overview"),
       },
       {
         id: "strategy",
         kind: "strategy",
-        title: "Campaign strategy",
-        subtitle:
-          id === "morrow-coffee"
-            ? "Your everyday autumn ritual"
-            : "Your next chapter",
-        eyebrow: "THE DIRECTION",
+        title: "Plan & direction",
+        subtitle: "Intake answers, assumptions & decision card",
+        eyebrow: "INTAKE & DECISION",
         status: statusFor("strategy"),
       },
       {
         id: "copy",
         kind: "copy",
-        title: "Ad copy",
-        subtitle: `3 ${plan.language} captions`,
-        eyebrow: "THE WORDS",
+        title: "Post copy",
+        subtitle: `${plan.language} · Facebook + Instagram`,
+        eyebrow: "YOUR POSTS",
         status: statusFor("copy"),
       },
       {
         id: "visual",
         kind: "visual",
-        title: "Visual concepts",
-        subtitle: "Feed + story",
-        eyebrow: "THE LOOK",
+        title: "Post design",
+        subtitle: "Facebook + Instagram",
+        eyebrow: "YOUR POSTS",
         status: statusFor("visual"),
+        sample: brandInitial,
       },
       ...(plan.reel
         ? [
             {
               id: "reel",
               kind: "reel" as const,
-              title: "Product reel",
-              subtitle: "15s storyboard",
-              eyebrow: "THE MOTION",
+              title: "Reel — extra work",
+              subtitle: "Priced & approved first",
+              eyebrow: "EXTRA WORK",
               status: statusFor("reel"),
             },
           ]
@@ -266,17 +277,17 @@ export function CampaignCanvas({
       {
         id: "schedule",
         kind: "schedule",
-        title: "Publishing",
-        subtitle: `${plan.days}-day plan`,
-        eyebrow: "THE ROLLOUT",
+        title: "Schedule approved posts",
+        subtitle: `${plan.days}-day cycle · ads need separate approval`,
+        eyebrow: "SCHEDULING",
         status: statusFor("schedule"),
       },
       {
         id: "learning",
         kind: "learning",
-        title: "Results & learning",
-        subtitle: "Insights for your next campaign",
-        eyebrow: "WHAT COMES NEXT",
+        title: "Progress & report",
+        subtitle: "Day-5 / day-13 evaluation, end-of-cycle report",
+        eyebrow: "30-DAY CYCLE",
         status: statusFor("learning"),
       },
     ];
